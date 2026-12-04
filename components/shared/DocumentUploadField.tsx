@@ -5,23 +5,27 @@ import { Camera, CheckCircle2, FileText, Loader2, Upload } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
-/** What the backend accepts for private documents (ID, insurance card): JPG, PNG, WEBP or PDF, up to 20 MB. */
-export const DOCUMENT_ACCEPT = "image/jpeg,image/png,image/webp,application/pdf";
+/** Photos only (the ID check reads a photo): JPG, PNG or WEBP. */
+export const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp";
+/** What the backend accepts for private documents (insurance card): JPG, PNG, WEBP or PDF, up to 20 MB. */
+export const DOCUMENT_ACCEPT = `${PHOTO_ACCEPT},application/pdf`;
 export const DOCUMENT_MAX_BYTES = 20 * 1024 * 1024;
 const DOCUMENT_TYPES = new Set(DOCUMENT_ACCEPT.split(","));
+const PHOTO_TYPES = new Set(PHOTO_ACCEPT.split(","));
 
 export type DocumentPickError = "type" | "size";
 
-/** Checks a picked file before it is sent; null when it can be uploaded. */
-export function validateDocumentFile(file: File): DocumentPickError | null {
-  if (!DOCUMENT_TYPES.has(file.type)) return "type";
+/** Checks a picked file before it is sent; null when it can be uploaded. `photoOnly` refuses PDFs. */
+export function validateDocumentFile(file: File, photoOnly = false): DocumentPickError | null {
+  if (!(photoOnly ? PHOTO_TYPES : DOCUMENT_TYPES).has(file.type)) return "type";
   if (file.size > DOCUMENT_MAX_BYTES) return "size";
   return null;
 }
 
 /**
  * Phone-friendly document picker: "take a photo" opens the camera, "choose a file" opens the gallery or
- * files (photo, screenshot or PDF). The parent decides what happens with the file (upload now or on submit).
+ * files (photo, screenshot or PDF; photos only with `photoOnly`). The parent decides what happens with the
+ * file (upload now or on submit).
  */
 export function DocumentUploadField({
   idPrefix,
@@ -29,6 +33,10 @@ export function DocumentUploadField({
   done = false,
   busy = false,
   doneLabel,
+  busyLabel,
+  takePhotoLabel,
+  chooseFileLabel,
+  photoOnly = false,
   error,
   onPick,
   onInvalid,
@@ -42,6 +50,12 @@ export function DocumentUploadField({
   done?: boolean;
   busy?: boolean;
   doneLabel?: string;
+  /** Shown while `busy` (default: "Uploading…"). */
+  busyLabel?: string;
+  takePhotoLabel?: string;
+  chooseFileLabel?: string;
+  /** Accept photos only (no PDF), e.g. for the ID that is checked automatically. */
+  photoOnly?: boolean;
   error?: string | null;
   onPick: (file: File) => void;
   onInvalid?: (reason: DocumentPickError) => void;
@@ -58,7 +72,7 @@ export function DocumentUploadField({
     // Allow picking the same file again after an error.
     event.target.value = "";
     if (!file) return;
-    const problem = validateDocumentFile(file);
+    const problem = validateDocumentFile(file, photoOnly);
     if (problem) {
       onInvalid?.(problem);
       return;
@@ -78,7 +92,7 @@ export function DocumentUploadField({
         >
           {busy ? <Loader2 className="h-5 w-5 shrink-0 animate-spin" /> : <CheckCircle2 className="h-5 w-5 shrink-0" />}
           <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-bold">{busy ? t("uploading") : doneLabel || t("ready")}</p>
+            <p className="text-[15px] font-bold">{busy ? busyLabel || t("uploading") : doneLabel || t("ready")}</p>
             {fileName ? (
               <p className="flex items-center gap-1 truncate text-[13px] opacity-80">
                 <FileText className="h-3.5 w-3.5 shrink-0" />
@@ -97,7 +111,7 @@ export function DocumentUploadField({
           className="app-press flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-[#104d49] px-3 text-[15px] font-semibold text-white disabled:opacity-50"
         >
           <Camera className="h-5 w-5 shrink-0" />
-          {t("takePhoto")}
+          {takePhotoLabel || t("takePhoto")}
         </button>
         <button
           type="button"
@@ -106,7 +120,7 @@ export function DocumentUploadField({
           className="app-press flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border border-[#cfded7] bg-white px-3 text-[15px] font-semibold text-[#104d49] disabled:opacity-50"
         >
           <Upload className="h-5 w-5 shrink-0" />
-          {done ? t("replaceFile") : t("chooseFile")}
+          {chooseFileLabel || (done ? t("replaceFile") : t("chooseFile"))}
         </button>
       </div>
       <input
@@ -124,14 +138,14 @@ export function DocumentUploadField({
         ref={fileRef}
         id={`${idPrefix}-file`}
         type="file"
-        accept={DOCUMENT_ACCEPT}
+        accept={photoOnly ? PHOTO_ACCEPT : DOCUMENT_ACCEPT}
         className="sr-only"
         tabIndex={-1}
         aria-hidden="true"
         onChange={handleChange}
       />
 
-      <p className="px-1 text-[12.5px] leading-5 text-[#617672]">{t("formats")}</p>
+      <p className="px-1 text-[12.5px] leading-5 text-[#617672]">{photoOnly ? t("formatsPhoto") : t("formats")}</p>
       {error ? (
         <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-[13.5px] font-medium leading-5 text-rose-700">
           {error}

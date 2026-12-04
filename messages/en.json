@@ -1635,15 +1635,17 @@
       "replaceFile": "Change file",
       "uploading": "Uploading…",
       "ready": "File is ready",
-      "formats": "Photo (JPG, PNG) or PDF, up to 20 MB."
+      "formats": "Photo (JPG, PNG) or PDF, up to 20 MB.",
+      "formatsPhoto": "Photo only (JPG, PNG or WebP), up to 20 MB."
     },
     "id": {
       "title": "Proof of identity",
-      "description": "Upload a photo of your ID card, or a screenshot or PDF of your ID from the Sanad app.",
+      "description": "Take a photo of the back of your ID card, or of your passport photo page. We check it in seconds.",
       "done": "We received your ID",
       "doneDescription": "Thank you. Your ID is saved on your account and we won't ask for it again.",
       "doneDescriptionGuest": "Thank you. Your ID was received for this order.",
-      "privacy": "Your ID is private. Only the Curevie team can see it."
+      "privacy": "Your ID is private. Only the Curevie team can see it.",
+      "checking": "Checking your ID…"
     },
     "phone": {
       "title": "Confirm your phone number",
@@ -1675,7 +1677,56 @@
       "NO_FILE": "Please choose a photo or a PDF first.",
       "FILE_TOO_LARGE": "This file is too large. The limit is 20 MB.",
       "RATE_LIMITED": "Too many attempts. Please wait a moment and try again.",
-      "GENERIC": "Something went wrong. Please try again."
+      "GENERIC": "Something went wrong. Please try again.",
+      "ID_PHOTO_REQUIRED": "Please upload a photo of the ID (JPG, PNG or WebP), not a PDF.",
+      "ID_CHECK_NOT_FAILED": "Your ID does not need a review by our team.",
+      "ID_CHECK_NOT_FOUND": "Please upload a photo of your ID first.",
+      "ID_CHECK_FAILED": "We couldn't confirm your ID. Take another photo or contact our team."
+    },
+    "idGuide": {
+      "cardBack": "Back of the ID card",
+      "passport": "or the passport photo page",
+      "lines": "The lines at the bottom (letters, numbers and {marks}) must be clear.",
+      "tips": {
+        "frame": "Whole card in the photo",
+        "light": "Good light",
+        "glare": "No glare or reflection",
+        "sharp": "Text sharp, not blurry"
+      }
+    },
+    "check": {
+      "verifiedTitle": "Your ID is confirmed",
+      "nameLabel": "Name:",
+      "expiryLabel": "Expires on:",
+      "uncheckedTitle": "We received your ID",
+      "uncheckedText": "Our team will review it. You can continue.",
+      "failedTitle": "We couldn't confirm your ID",
+      "failedGeneric": "We couldn't read the document. Please take a clearer photo.",
+      "failedNext": "Take another photo, or contact our team.",
+      "profileHint": "Check your details in your profile.",
+      "profileLink": "Open my profile",
+      "retake": "Take another photo",
+      "chooseAnother": "Choose another photo",
+      "reasons": {
+        "NOT_AN_ID": "We couldn't read the lines. Photograph the back of the ID card or the passport photo page clearly.",
+        "INVALID_DOCUMENT": "We couldn't confirm the document numbers. Please take a clearer photo.",
+        "EXPIRED": "This document has expired. Please use a valid ID or passport.",
+        "BIRTH_DATE_MISMATCH": "The birth date on the ID does not match your account details.",
+        "SEX_MISMATCH": "The sex on the ID does not match your account details.",
+        "NAME_MISMATCH": "The name on the ID does not match the name on your account.",
+        "NAME_MISMATCH_GUEST": "The name on the ID does not match the name you typed in the order.",
+        "UNDERAGE": "The person placing the order must be 18 or older."
+      }
+    },
+    "contact": {
+      "title": "Need help?",
+      "text": "If the problem stays, contact our team and we will call you.",
+      "noteLabel": "Note (optional)",
+      "notePlaceholder": "Tell us anything that helps",
+      "button": "Contact the Curevie team",
+      "sending": "Sending…",
+      "sent": "Your request reached the Curevie team. They will contact you on your phone.",
+      "fillDetailsFirst": "Please type your name and phone number in the order first."
     }
   }
 }

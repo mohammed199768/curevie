@@ -39,7 +39,12 @@ import {
   type GuestCaseCreated,
 } from "@/lib/api/cases";
 import { useLabHomeVisitFee, usePublicSettings, type VerificationRules } from "@/lib/api/settings";
-import { getVerificationErrorMessage, getVerificationRequired } from "@/lib/api/verification";
+import {
+  getVerificationErrorMessage,
+  getVerificationRequired,
+  isIdCheckFailedError,
+  markIdCheckFailed,
+} from "@/lib/api/verification";
 import { formatCurrency } from "@/lib/formatting";
 import { onRequestCreated } from "@/lib/analytics";
 import { isLabEntry } from "@/lib/lab-catalog";
@@ -255,13 +260,20 @@ export function GuestServiceRequestDialog({
       // The server still misses the ID or the phone code (or the uploaded ID expired): back to that step.
       const missing = getVerificationRequired(error);
       if (missing) {
+        // The uploaded ID did not pass the check: keep it (the token is needed for "Contact the admin") and
+        // show the failed result instead of asking for a new upload from scratch.
+        const idCheckFailed = isIdCheckFailedError(error);
         setRequiredByServer((current) => ({
           require_id: Boolean(current?.require_id) || missing.includes("id_document"),
           require_phone: Boolean(current?.require_phone) || missing.includes("phone"),
         }));
         setVerification((current) => ({
           ...current,
-          ...(missing.includes("id_document") ? { idDocumentToken: null, idDocumentName: null } : {}),
+          ...(idCheckFailed
+            ? { idCheck: markIdCheckFailed(current.idCheck) }
+            : missing.includes("id_document")
+              ? { idDocumentToken: null, idDocumentName: null, idCheck: null }
+              : {}),
           ...(missing.includes("phone") ? { phoneToken: null, phoneTokenFor: null } : {}),
         }));
         setPendingValues(form.getValues());
@@ -396,6 +408,7 @@ export function GuestServiceRequestDialog({
               <div className="min-w-0 space-y-4">
                 <GuestVerificationStep
                   rules={rules}
+                  guestName={(pendingValues?.full_name || "").trim()}
                   phone={(pendingValues?.phone || "").trim()}
                   value={verification}
                   onChange={setVerification}

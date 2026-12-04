@@ -5,15 +5,18 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, IdCard, Loader2, MessageSquareText, ShieldCheck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { DocumentUploadField, type DocumentPickError } from "@/components/shared/DocumentUploadField";
+import type { DocumentPickError } from "@/components/shared/DocumentUploadField";
+import { IdDocumentCheck } from "@/components/verification/IdDocumentCheck";
 import type { VerificationRules } from "@/lib/api/settings";
 import {
   getMissingVerification,
   getVerificationErrorMessage,
+  isIdCheckAccepted,
   isJordanianMobile,
   RESEND_CODE_SECONDS,
   VERIFICATION_STATUS_QUERY_KEY,
   verificationApi,
+  type IdCheck,
   type VerificationStatus,
 } from "@/lib/api/verification";
 import { getApiError } from "@/lib/utils/apiError";
@@ -75,9 +78,10 @@ function PrivacyNote() {
   );
 }
 
+/** Message for an ID file refused before upload (the ID must be a photo: JPG, PNG or WebP). */
 function useUploadMessages() {
   const t = useTranslations("verification");
-  return (reason: DocumentPickError) => (reason === "size" ? t("errors.FILE_TOO_LARGE") : t("errors.INVALID_FILE_TYPE"));
+  return (reason: DocumentPickError) => (reason === "size" ? t("errors.FILE_TOO_LARGE") : t("errors.ID_PHOTO_REQUIRED"));
 }
 
 /**
@@ -229,15 +233,16 @@ function PhoneCodeField({
   );
 }
 
-/** True when a logged-in patient still has to upload the ID or verify the phone before ordering. */
+/** True when a logged-in patient still needs an accepted ID or a verified phone before ordering. */
 export function needsVerification(status: VerificationStatus | null | undefined) {
   return getMissingVerification(status).length > 0;
 }
 
 /**
- * "Prove it is you" step for logged-in patients, shown once per account: upload the ID (photo, or a
- * screenshot / PDF from the Sanad app) and, when the admin requires it, confirm the profile phone with a code.
- * Both are saved on the account, so later orders skip this step.
+ * "Prove it is you" step for logged-in patients, shown once per account: a photo of the ID (back of the ID
+ * card or the passport photo page), checked automatically, and, when the admin requires it, the profile phone
+ * confirmed with a code. Both are saved on the account, so later orders skip this step.
+ * The status query (GET /verification/status) is the source of truth, so a reload shows the same result.
  */
 export function PatientVerificationStep({ className }: { className?: string }) {
   const locale = useLocale();
@@ -259,10 +264,22 @@ export function PatientVerificationStep({ className }: { className?: string }) {
     mutationFn: (file: File) => verificationApi.uploadIdDocument(file),
     onSuccess: (result) => {
       setUploadError(null);
-      patchStatus({ id_document_uploaded: true, id_document_uploaded_at: result.uploaded_at });
+      const idCheck = result.id_check ?? null;
+      patchStatus({
+        id_document_uploaded: true,
+        id_document_uploaded_at: result.uploaded_at,
+        id_document_accepted: isIdCheckAccepted(idCheck),
+        id_check: idCheck,
+      });
     },
     onError: (error) => setUploadError(getVerificationErrorMessage(error, t)),
   });
+
+  const markHelpRequested = () => {
+    queryClient.setQueryData<VerificationStatus>(VERIFICATION_STATUS_QUERY_KEY, (current) =>
+      current?.id_check ? { ...current, id_check: { ...current.id_check, contact_requested: true } } : current,
+    );
+  };
 
   if (statusQuery.isLoading) {
     return (
@@ -294,15 +311,16 @@ export function PatientVerificationStep({ className }: { className?: string }) {
         <SectionCard
           icon={IdCard}
           title={t("id.title")}
-          description={status.id_document_uploaded ? t("id.doneDescription") : t("id.description")}
-          done={status.id_document_uploaded}
+          description={status.id_document_accepted ? t("id.doneDescription") : t("id.description")}
+          done={status.id_document_accepted}
         >
-          <DocumentUploadField
+          <IdDocumentCheck
             idPrefix="patient-id"
+            audience="patient"
+            uploaded={status.id_document_uploaded}
+            check={status.id_check}
             fileName={fileName}
-            done={status.id_document_uploaded}
             busy={uploadMutation.isPending}
-            doneLabel={t("id.done")}
             error={uploadError}
             onPick={(file) => {
               setFileName(file.name);
@@ -310,6 +328,8 @@ export function PatientVerificationStep({ className }: { className?: string }) {
               uploadMutation.mutate(file);
             }}
             onInvalid={(reason) => setUploadError(uploadMessage(reason))}
+            requestHelp={(note) => verificationApi.requestIdCheckHelp(note ? { note } : {})}
+            onHelpSent={markHelpRequested}
             note={<PrivacyNote />}
           />
         </SectionCard>
@@ -345,6 +365,8 @@ export function PatientVerificationStep({ className }: { className?: string }) {
 export interface GuestVerificationValue {
   idDocumentToken: string | null;
   idDocumentName: string | null;
+  /** Result of the automatic check of the uploaded ID (null: none, or an older server without checks). */
+  idCheck: IdCheck | null;
   phoneToken: string | null;
   /** The phone number the token belongs to: a changed number needs a new code. */
   phoneTokenFor: string | null;
@@ -353,12 +375,13 @@ export interface GuestVerificationValue {
 export const EMPTY_GUEST_VERIFICATION: GuestVerificationValue = {
   idDocumentToken: null,
   idDocumentName: null,
+  idCheck: null,
   phoneToken: null,
   phoneTokenFor: null,
 };
 
 export function isGuestVerificationComplete(rules: VerificationRules | null | undefined, value: GuestVerificationValue, phone: string) {
-  if (rules?.require_id && !value.idDocumentToken) return false;
+  if (rules?.require_id && !(value.idDocumentToken && isIdCheckAccepted(value.idCheck))) return false;
   if (rules?.require_phone && !(value.phoneToken && value.phoneTokenFor === phone)) return false;
   return true;
 }
@@ -366,15 +389,19 @@ export function isGuestVerificationComplete(rules: VerificationRules | null | un
 /**
  * The same step for guests. Guests verify on every order: the ID upload returns a token and the phone code
  * returns a token; both travel with the order (id_document_token, phone_verification_token).
+ * `guestName` and `phone` are what the guest typed in the order form: the name is compared with the ID and
+ * both are sent with "Contact the admin".
  */
 export function GuestVerificationStep({
   rules,
+  guestName,
   phone,
   value,
   onChange,
   className,
 }: {
   rules: VerificationRules;
+  guestName: string;
   phone: string;
   value: GuestVerificationValue;
   onChange: (next: GuestVerificationValue) => void;
@@ -386,15 +413,30 @@ export function GuestVerificationStep({
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   const uploadMutation = useMutation({
-    mutationFn: (file: File) => verificationApi.uploadGuestIdDocument(file),
+    mutationFn: (file: File) => verificationApi.uploadGuestIdDocument(file, guestName),
     onSuccess: (result, file) => {
       setUploadError(null);
-      onChange({ ...value, idDocumentToken: result.id_document_token, idDocumentName: file.name });
+      onChange({
+        ...value,
+        idDocumentToken: result.id_document_token,
+        idDocumentName: file.name,
+        idCheck: result.id_check ?? null,
+      });
     },
     onError: (error) => setUploadError(getVerificationErrorMessage(error, t)),
   });
 
   const phoneVerified = Boolean(value.phoneToken && value.phoneTokenFor === phone);
+  const idAccepted = Boolean(value.idDocumentToken) && isIdCheckAccepted(value.idCheck);
+  const helpBlockedMessage = !guestName.trim() || !phone.trim() ? t("contact.fillDetailsFirst") : null;
+
+  const requestHelp = (note: string) => {
+    if (!value.idDocumentToken) return Promise.reject(new Error("ID_CHECK_NOT_FOUND"));
+    return verificationApi.requestIdCheckHelp(
+      { id_document_token: value.idDocumentToken, name: guestName.trim(), phone: phone.trim(), ...(note ? { note } : {}) },
+      true,
+    );
+  };
 
   return (
     <div className={cn("space-y-3", className)}>
@@ -402,15 +444,16 @@ export function GuestVerificationStep({
         <SectionCard
           icon={IdCard}
           title={t("id.title")}
-          description={value.idDocumentToken ? t("id.doneDescriptionGuest") : t("id.description")}
-          done={Boolean(value.idDocumentToken)}
+          description={idAccepted ? t("id.doneDescriptionGuest") : t("id.description")}
+          done={idAccepted}
         >
-          <DocumentUploadField
+          <IdDocumentCheck
             idPrefix="guest-id"
+            audience="guest"
+            uploaded={Boolean(value.idDocumentToken)}
+            check={value.idCheck}
             fileName={uploadMutation.isPending ? pendingName : value.idDocumentName}
-            done={Boolean(value.idDocumentToken)}
             busy={uploadMutation.isPending}
-            doneLabel={t("id.done")}
             error={uploadError}
             onPick={(file) => {
               setPendingName(file.name);
@@ -418,6 +461,11 @@ export function GuestVerificationStep({
               uploadMutation.mutate(file);
             }}
             onInvalid={(reason) => setUploadError(uploadMessage(reason))}
+            requestHelp={requestHelp}
+            helpBlockedMessage={helpBlockedMessage}
+            onHelpSent={() =>
+              onChange({ ...value, idCheck: value.idCheck ? { ...value.idCheck, contact_requested: true } : null })
+            }
             note={<PrivacyNote />}
           />
         </SectionCard>
