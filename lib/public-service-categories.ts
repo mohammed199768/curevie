@@ -305,7 +305,10 @@ type PublicServiceCategoryRuntimeTranslationKey = Exclude<PublicServiceCategoryT
 type PublicServiceCategoryDefinition = {
   slug: PublicServiceCategorySlug;
   translationKey: PublicServiceCategoryRuntimeTranslationKey;
-  /** "services": services matching `serviceKind` or `categoryId`; "packages": GET /packages. */
+  /**
+   * "services": services matching `serviceKind` or `categoryId`.
+   * "packages": GET /packages, plus the services of `categoryId` when set (programs sold as one item).
+   */
   source: "services" | "packages";
   serviceKind?: ServiceKind;
   /** Services of this admin category (used for sub-specialities that share a kind, e.g. physical therapy). */
@@ -416,6 +419,8 @@ export const PUBLIC_SERVICE_CATEGORIES: readonly PublicServiceCategoryDefinition
     slug: "care-programs",
     translationKey: "carePrograms",
     source: "packages",
+    // Admin category "برامج الرعاية والمتابعة": programs with one price (e.g. 30-day elderly care).
+    categoryId: "42f1931a-e9d9-4029-8588-08a1c4f1fe55",
     defaultRequestPreset: { serviceType: "PACKAGE" },
     theme: {
       base: BRAND_COLORS.secondary,
@@ -643,27 +648,29 @@ export async function fetchPublicServiceCategoryCatalog(slug: PublicServiceCateg
   }
 
   try {
-    if (category.source === "packages") {
-      const packages = await fetchAllPublicPages((page) => packagesApi.listPublic({ page, limit: PUBLIC_PAGE_LIMIT }));
-      return mergeWithLocalCatalog(slug, locale, packages.map((item) => mapPackageEntry(item, locale)));
-    }
-
     // The API narrows by category or kind; belongsToCategory then leaves out services that already
     // have their own dedicated category page.
-    const services = await fetchAllPublicPages((page) =>
-      servicesApi.listPublic({
-        page,
-        limit: PUBLIC_PAGE_LIMIT,
-        ...(category.categoryId
-          ? { category_id: category.categoryId }
-          : category.serviceKind ? { service_kind: category.serviceKind } : {}),
-      }),
-    );
-    const entries = services
-      .filter((item) => belongsToCategory(item, category))
-      .map((item) => mapServiceEntry(item, locale));
+    const loadServices = async () => {
+      if (!category.categoryId && !category.serviceKind) return [];
+      const services = await fetchAllPublicPages((page) =>
+        servicesApi.listPublic({
+          page,
+          limit: PUBLIC_PAGE_LIMIT,
+          ...(category.categoryId ? { category_id: category.categoryId } : { service_kind: category.serviceKind }),
+        }),
+      );
+      return services.filter((item) => belongsToCategory(item, category)).map((item) => mapServiceEntry(item, locale));
+    };
 
-    return mergeWithLocalCatalog(slug, locale, entries);
+    if (category.source === "packages") {
+      const [packages, services] = await Promise.all([
+        fetchAllPublicPages((page) => packagesApi.listPublic({ page, limit: PUBLIC_PAGE_LIMIT })),
+        loadServices(),
+      ]);
+      return mergeWithLocalCatalog(slug, locale, [...packages.map((item) => mapPackageEntry(item, locale)), ...services]);
+    }
+
+    return mergeWithLocalCatalog(slug, locale, await loadServices());
   } catch {
     return getLocalPublicServiceCategoryCatalog(slug, locale);
   }
@@ -677,8 +684,7 @@ export async function fetchPublicServiceCounts(): Promise<PublicCategoryCountMap
   const { data } = (await servicesApi.publicCounts()).data;
 
   const countFor = (category: PublicServiceCategoryDefinition) => {
-    if (category.source === "packages") return data.packages;
-    return data.services
+    const services = data.services
       .filter((row) =>
         belongsToCategory(
           { service_kind: row.service_kind || undefined, category_id: row.category_id } as ServiceItem,
@@ -686,6 +692,8 @@ export async function fetchPublicServiceCounts(): Promise<PublicCategoryCountMap
         ),
       )
       .reduce((sum, row) => sum + row.count, 0);
+    if (category.source !== "packages") return services;
+    return data.packages + (category.categoryId ? services : 0);
   };
 
   const counts = Object.fromEntries(
