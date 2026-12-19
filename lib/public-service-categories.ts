@@ -63,6 +63,10 @@ export type PublicCatalogEntry =
       includedServices: string[];
       /** What the bundle saves compared to ordering its services one by one (null when nothing). */
       savings: number | null;
+      /** Lab tests only: its price includes the home sample-collection visit (no separate fee). */
+      isLab?: boolean;
+      /** At least one included lab test needs fasting. */
+      requiresFasting?: boolean;
     };
 
 export type PublicCategoryCatalog = {
@@ -313,6 +317,8 @@ type PublicServiceCategoryDefinition = {
   serviceKind?: ServiceKind;
   /** Services of this admin category (used for sub-specialities that share a kind, e.g. physical therapy). */
   categoryId?: string;
+  /** Packages of this admin category are listed on this page (and counted for it). */
+  packagesCategoryId?: string;
   defaultRequestPreset: RequestPreset;
   theme: {
     base: string;
@@ -405,6 +411,8 @@ export const PUBLIC_SERVICE_CATEGORIES: readonly PublicServiceCategoryDefinition
     translationKey: "labDiagnostics",
     source: "services",
     serviceKind: "LAB",
+    // Admin category "التحاليل المنزلية": lab packages (bundles of lab tests) shown above the single tests.
+    packagesCategoryId: "d154d13e-5ba8-4a18-8668-c823ae537093",
     defaultRequestPreset: { serviceType: "LAB" },
     theme: {
       base: BRAND_COLORS.olive,
@@ -421,6 +429,7 @@ export const PUBLIC_SERVICE_CATEGORIES: readonly PublicServiceCategoryDefinition
     source: "packages",
     // Admin category "برامج الرعاية والمتابعة": programs with one price (e.g. 30-day elderly care).
     categoryId: "42f1931a-e9d9-4029-8588-08a1c4f1fe55",
+    packagesCategoryId: "42f1931a-e9d9-4029-8588-08a1c4f1fe55",
     defaultRequestPreset: { serviceType: "PACKAGE" },
     theme: {
       base: BRAND_COLORS.secondary,
@@ -529,9 +538,10 @@ function mapServiceEntry(item: ServiceItem, locale: string): PublicCatalogEntry 
   };
 }
 
-function mapPackageEntry(item: PackageItem, locale: string): PublicCatalogEntry {
+export function mapPackageEntry(item: PackageItem, locale: string): PublicCatalogEntry {
   const savings = toPrice(item.savings);
-  const includedServices = (item.services || []).map((service) =>
+  const services = item.services || [];
+  const includedServices = services.map((service) =>
     localizedText(locale, service.name_ar, service.name_en, service.name),
   );
 
@@ -545,6 +555,8 @@ function mapPackageEntry(item: PackageItem, locale: string): PublicCatalogEntry 
     servicesCount: item.services_count ?? includedServices.length,
     includedServices,
     savings: savings !== null && savings > 0 ? savings : null,
+    isLab: services.length > 0 && services.every((service) => service.service_kind === "LAB"),
+    requiresFasting: services.some((service) => Boolean(service.requires_fasting)),
   };
 }
 
@@ -664,7 +676,9 @@ export async function fetchPublicServiceCategoryCatalog(slug: PublicServiceCateg
 
     if (category.source === "packages") {
       const [packages, services] = await Promise.all([
-        fetchAllPublicPages((page) => packagesApi.listPublic({ page, limit: PUBLIC_PAGE_LIMIT })),
+        fetchAllPublicPages((page) =>
+          packagesApi.listPublic({ page, limit: PUBLIC_PAGE_LIMIT, category_id: category.packagesCategoryId }),
+        ),
         loadServices(),
       ]);
       return mergeWithLocalCatalog(slug, locale, [...packages.map((item) => mapPackageEntry(item, locale)), ...services]);
@@ -682,6 +696,13 @@ export async function fetchPublicServiceCategoryCatalog(slug: PublicServiceCateg
  */
 export async function fetchPublicServiceCounts(): Promise<PublicCategoryCountMap> {
   const { data } = (await servicesApi.publicCounts()).data;
+  // Older servers send only the package total; it then belongs to the packages page alone.
+  const packagesIn = (categoryId: string, fallbackToTotal: boolean) =>
+    data.package_categories
+      ? data.package_categories.filter((row) => row.category_id === categoryId).reduce((sum, row) => sum + row.count, 0)
+      : fallbackToTotal
+        ? data.packages
+        : 0;
 
   const countFor = (category: PublicServiceCategoryDefinition) => {
     const services = data.services
@@ -692,8 +713,11 @@ export async function fetchPublicServiceCounts(): Promise<PublicCategoryCountMap
         ),
       )
       .reduce((sum, row) => sum + row.count, 0);
-    if (category.source !== "packages") return services;
-    return data.packages + (category.categoryId ? services : 0);
+    const packages = category.packagesCategoryId
+      ? packagesIn(category.packagesCategoryId, category.source === "packages")
+      : 0;
+    if (category.source !== "packages") return services + packages;
+    return packages + (category.categoryId ? services : 0);
   };
 
   const counts = Object.fromEntries(

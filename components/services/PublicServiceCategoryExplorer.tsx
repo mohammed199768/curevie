@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { ForwardChevron } from "@/components/app/ui";
+import { LabPackages } from "@/components/lab/LabPackages";
 import { LabFeeNote, LabTestBrowser } from "@/components/lab/LabTestBrowser";
 import { Button } from "@/components/ui/button";
 import { GuestServiceRequestDialog } from "@/components/services/GuestServiceRequestDialog";
@@ -36,7 +37,7 @@ import {
   writeSelection,
   type SelectedEntryMap,
 } from "@/lib/catalog-selection";
-import { isLabEntry } from "@/lib/lab-catalog";
+import { fetchLabPackages, labVisitFeeApplies } from "@/lib/lab-packages";
 import { BOOKINGS_ENABLED } from "@/lib/launch";
 import { formatCurrency } from "@/lib/formatting";
 import { useAuthStore } from "@/lib/stores/auth.store";
@@ -106,6 +107,15 @@ export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCat
   // Lab tests are browsed as a tree, a few at a time; the full-category download is never used for them.
   const isLabCatalog = BOOKINGS_ENABLED && category?.serviceKind === "LAB";
   const labFee = useLabHomeVisitFee();
+  const labPackagesCategoryId = isLabCatalog ? category?.packagesCategoryId : undefined;
+  // Same query as the packages section (shared cache): the fee note only mentions packages when there are some.
+  const labPackagesQuery = useQuery({
+    queryKey: ["lab-packages", labPackagesCategoryId, locale],
+    queryFn: () => fetchLabPackages(locale, labPackagesCategoryId as string),
+    enabled: Boolean(labPackagesCategoryId),
+    staleTime: 10 * 60 * 1000,
+  });
+  const hasLabPackages = Boolean(labPackagesQuery.data?.length);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const labSectionRef = useRef<HTMLElement | null>(null);
   const [guestRequestOpen, setGuestRequestOpen] = useState(false);
@@ -159,9 +169,10 @@ export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCat
   );
   const preSelectedEntryIds = useMemo(() => selectedEntries.map((entry) => entry.id), [selectedEntries]);
   const selectionLimitReached = selectedEntryIds.size >= MAX_CASE_ITEMS;
-  const hasLabSelected = selectedEntries.some(isLabEntry);
+  // The visit fee comes with single lab tests; a lab package's price already includes it.
+  const labFeeApplies = labVisitFeeApplies(selectedEntries);
   const selectedTotal =
-    selectedEntries.reduce((sum, entry) => sum + Number(entry.price || 0), 0) + (hasLabSelected ? labFee : 0);
+    selectedEntries.reduce((sum, entry) => sum + Number(entry.price || 0), 0) + (labFeeApplies ? labFee : 0);
 
   const toggleEntry = (entry: PublicCatalogEntry) => {
     const nextIds = new Set(selectedEntryIds);
@@ -441,7 +452,22 @@ export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCat
               </span>
               <ForwardChevron className="h-5 w-5 shrink-0 text-[#617672]" />
             </Link>
-            <LabFeeNote fee={labFee} />
+            {labPackagesCategoryId ? (
+              <LabPackages
+                categoryId={labPackagesCategoryId}
+                isSelected={(id) => selectedEntryIds.has(id)}
+                onToggle={toggleEntry}
+                limitReached={selectionLimitReached}
+                className="pt-2"
+              />
+            ) : null}
+            {hasLabPackages ? (
+              <div className="px-1 pt-4">
+                <h2 className="text-[22px] font-bold leading-8 text-[#12312d] md:text-[26px]">{tLab("singleTestsTitle")}</h2>
+                <p className="mt-1 text-[14.5px] leading-6 text-[#617672]">{tLab("singleTestsHint")}</p>
+              </div>
+            ) : null}
+            <LabFeeNote fee={labFee} withPackages={hasLabPackages} />
             <LabTestBrowser
               tone="public"
               isSelected={(id) => selectedEntryIds.has(id)}
@@ -649,7 +675,7 @@ export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCat
                 <span className="ms-2 font-bold tabular-nums text-[#12312d]">· {formatCurrency(selectedTotal, locale)}</span>
               ) : null}
             </p>
-            {BOOKINGS_ENABLED && hasLabSelected && labFee > 0 ? (
+            {BOOKINGS_ENABLED && labFeeApplies && labFee > 0 ? (
               <p className="mt-0.5 text-xs leading-4 text-[#4a6b32]">
                 {tLab("feeIncluded", { amount: formatCurrency(labFee, locale) })}
               </p>

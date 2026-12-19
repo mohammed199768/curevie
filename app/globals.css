@@ -1,3 +1,10 @@
+@import "@fontsource-variable/readex-pro/wght.css";
+/* Editorial headline faces: Cormorant Garamond (Latin) and its Arabic counterpart Amiri. */
+@import "@fontsource/cormorant-garamond/latin-500.css";
+@import "@fontsource/cormorant-garamond/latin-500-italic.css";
+@import "@fontsource/cormorant-garamond/latin-600.css";
+@import "@fontsource/amiri/arabic-400.css";
+@import "@fontsource/amiri/arabic-700.css";
 @import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
 @import "@fontsource/ibm-plex-sans-arabic/arabic-500.css";
 @import "@fontsource/ibm-plex-sans-arabic/arabic-700.css";
@@ -93,11 +100,14 @@
     --app-shadow: 0 1px 2px rgba(16, 49, 45, 0.04), 0 12px 32px -20px rgba(16, 77, 73, 0.28);
     --app-shadow-lg: 0 2px 6px rgba(16, 49, 45, 0.05), 0 24px 56px -28px rgba(16, 77, 73, 0.38);
 
-    /* Curevie type system: Lama Sans for Latin, IBM Plex Sans Arabic for Arabic. */
+    /* Curevie type system: Lama Sans for Latin, Readex Pro for Arabic (IBM Plex Sans Arabic as fallback). */
     --font-brand: "Lama Sans";
-    --font-arabic: "IBM Plex Sans Arabic";
+    --font-arabic: "Readex Pro Variable", "IBM Plex Sans Arabic";
     --font-body: var(--font-brand);
     --font-display: var(--font-brand);
+    /* Big public headlines only (hero, page and section titles); body text stays sans. */
+    --font-editorial: "Cormorant Garamond", var(--font-brand);
+    --font-editorial-arabic: "Amiri", var(--font-arabic);
     --font-sans: var(--font-body);
     --radius: 1rem;
   }
@@ -155,18 +165,20 @@
   [data-locale-root][dir="rtl"],
   [data-locale-root][lang="ar"] {
     font-family: var(--font-arabic), sans-serif;
+    /* Arabic reads better with a little more air between lines. */
+    line-height: 1.75;
   }
 
   .font-editorial-display {
-    font-family: var(--font-display), sans-serif;
-    font-weight: 700;
-    letter-spacing: -0.025em;
+    font-family: var(--font-editorial), serif;
+    font-weight: 500;
+    letter-spacing: -0.01em;
   }
 
   [dir="rtl"] .font-editorial-display,
   [lang="ar"] .font-editorial-display {
-    font-family: var(--font-arabic), sans-serif;
-    font-weight: 700;
+    font-family: var(--font-editorial-arabic), serif;
+    font-weight: 400;
     letter-spacing: normal;
     font-style: normal;
   }
@@ -185,9 +197,9 @@ html[lang="ar"] {
 @layer components {
   .type-page-title,
   .type-section-title {
-    font-family: var(--font-display), sans-serif;
-    font-weight: 700;
-    letter-spacing: -0.025em;
+    font-family: var(--font-editorial), serif;
+    font-weight: 500;
+    letter-spacing: -0.01em;
     text-wrap: balance;
   }
 
@@ -227,8 +239,8 @@ html[lang="ar"] {
   [dir="rtl"] .type-section-title,
   [lang="ar"] .type-page-title,
   [lang="ar"] .type-section-title {
-    font-family: var(--font-arabic), sans-serif;
-    font-weight: 700;
+    font-family: var(--font-editorial-arabic), serif;
+    font-weight: 400;
     letter-spacing: normal;
   }
 

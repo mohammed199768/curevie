@@ -22,6 +22,8 @@ export interface ServiceCategoriesQuery {
 export interface PublicCatalogCounts {
   services: Array<{ service_kind: ServiceKind | null; category_id: string | null; count: number }>;
   packages: number;
+  /** The package total split by admin category. */
+  package_categories?: Array<{ category_id: string | null; count: number }>;
 }
 
 export const servicesApi = {

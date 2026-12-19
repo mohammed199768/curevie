@@ -47,7 +47,7 @@ import {
 } from "@/lib/api/verification";
 import { formatCurrency } from "@/lib/formatting";
 import { onRequestCreated } from "@/lib/analytics";
-import { isLabEntry } from "@/lib/lab-catalog";
+import { labVisitFeeApplies } from "@/lib/lab-packages";
 import { getOrderErrorMessage } from "@/lib/order-errors";
 import { getMinScheduleInputValue, isFutureScheduleInput, scheduleInputToIso } from "@/lib/order-items";
 import {
@@ -188,7 +188,8 @@ export function GuestServiceRequestDialog({
     [orderableEntries, selectedEntryIds],
   );
   // Orders with lab tests get one home sample-collection visit fee, added by the server.
-  const hasLabSelection = selectedEntries.some(isLabEntry);
+  // A lab package's price already includes the visit, so the fee comes only with single lab tests.
+  const hasLabSelection = labVisitFeeApplies(selectedEntries);
   const visitFee = hasLabSelection ? labFee : 0;
   const estimatedTotal = selectedEntries.reduce((sum, entry) => sum + Number(entry.price || 0), 0) + visitFee;
   const hasUnpricedSelection = selectedEntries.some((entry) => entry.price === null);

@@ -3,6 +3,7 @@ import { packagesApi } from "@/lib/api/packages";
 import { servicesApi } from "@/lib/api/services";
 import type { ApiListResponse, MoneyValue, ServiceItem, ServiceKind } from "@/lib/api/types";
 import type { LabTestEntry } from "@/lib/lab-catalog";
+import { isLabPackageItem } from "@/lib/lab-packages";
 import { orderItemKey } from "@/lib/order-items";
 import { normalizeListResponse } from "@/lib/utils";
 
@@ -24,6 +25,8 @@ export interface OrderCatalogItem {
   savings: number | null;
   /** Lab tests only: the patient must fast before the sample is taken. */
   requiresFasting?: boolean;
+  /** Packages of lab tests only: the price includes the home sample-collection visit. */
+  isLabPackage?: boolean;
 }
 
 const PAGE_LIMIT = 100;
@@ -136,6 +139,7 @@ export async function fetchOrderCatalog(type: CaseItemType, locale: string): Pro
           vipOnly: Boolean(row.is_vip_exclusive),
           includedServices: (row.services || []).map((service) => localized(locale, service.name_ar, service.name_en, service.name)),
           savings: savings !== null && savings > 0 ? savings : null,
+          isLabPackage: isLabPackageItem(row),
         });
       });
     }

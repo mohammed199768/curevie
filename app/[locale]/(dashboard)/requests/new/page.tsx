@@ -315,8 +315,10 @@ function NewOrderPage() {
   const hasUnpriced = orderableRows.some((row) => row.item?.price === null);
   const limitReached = selected.length >= MAX_CASE_ITEMS;
   const vipDiscount = vipPercent > 0 ? toMoney((estimatedTotal * vipPercent) / 100) : 0;
-  // Orders with lab tests get one home sample-collection visit fee (added by the server, never discounted).
-  const hasLabTests = orderableRows.some((row) => row.item?.serviceKind === "LAB");
+  // Orders with lab tests get one home sample-collection visit fee (added by the server, never discounted),
+  // unless they hold a lab package: its price already includes the visit.
+  const hasLabTests =
+    orderableRows.some((row) => row.item?.serviceKind === "LAB") && !orderableRows.some((row) => row.item?.isLabPackage);
   const visitFee = hasLabTests ? labFee : 0;
   const payableEstimate = toMoney(estimatedTotal - vipDiscount + visitFee);
   const showLabBrowser = activeType === "SERVICE" && kindFilter === "LAB";

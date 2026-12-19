@@ -102,6 +102,7 @@ export interface PackageServiceItem {
   price?: MoneyValue;
   service_kind?: ServiceKind;
   is_active?: boolean;
+  requires_fasting?: boolean;
 }
 
 /** Fixed-price bundle of services (GET /packages). */

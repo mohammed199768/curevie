@@ -468,15 +468,15 @@ function LabTestCard({
   );
 }
 
-/** "A home sample-collection visit fee is added once per order" notice. */
-export function LabFeeNote({ fee, className }: { fee: number; className?: string }) {
+/** "A home sample-collection visit fee is added once per order" notice (and that packages include it). */
+export function LabFeeNote({ fee, withPackages = false, className }: { fee: number; withPackages?: boolean; className?: string }) {
   const locale = useLocale();
   const t = useTranslations("labCatalog");
   if (!(fee > 0)) return null;
   return (
     <p className={cn("flex items-start gap-2 rounded-2xl bg-[#eef5e6] px-3.5 py-2.5 text-[13.5px] leading-5 text-[#3d5a2c]", className)}>
       <FlaskConical className="mt-0.5 h-4 w-4 shrink-0" />
-      <span>{t("feeNote", { amount: formatCurrency(fee, locale) })}</span>
+      <span>{t(withPackages ? "feeNoteWithPackages" : "feeNote", { amount: formatCurrency(fee, locale) })}</span>
     </p>
   );
 }
