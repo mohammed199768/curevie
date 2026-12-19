@@ -10,6 +10,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { appButton } from "@/components/app/ui";
 import { AuthShell, authInputClass, authLabelClass } from "@/components/auth/AuthShell";
+import { PhoneLoginForm } from "@/components/auth/PhoneLoginForm";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/lib/hooks/useAuth";
@@ -26,6 +27,9 @@ export default function LoginPage() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const hydrated = useAuthStore((state) => state.hydrated);
   const [showPassword, setShowPassword] = useState(false);
+  // Phone first: accounts made from an order have no email or password.
+  const [method, setMethod] = useState<"phone" | "email">("phone");
+  const [redirectTo, setRedirectTo] = useState<string | null>(null);
 
   const schema = useMemo(() => z.object({ email: z.string().email(), password: z.string().min(1) }), []);
   type Values = z.infer<typeof schema>;
@@ -34,6 +38,10 @@ export default function LoginPage() {
     resolver: zodResolver(schema),
     defaultValues: { email: "", password: "" },
   });
+
+  useEffect(() => {
+    setRedirectTo(getSafeRedirectPath(new URLSearchParams(window.location.search).get("redirect")) || null);
+  }, []);
 
   useEffect(() => {
     if (hydrated && isAuthenticated && accessToken) {
@@ -55,6 +63,25 @@ export default function LoginPage() {
         </>
       }
     >
+      <div className="mb-5 grid grid-cols-2 gap-1 rounded-full bg-[#eef3f1] p-1 dark:bg-white/5" role="tablist">
+        {(["phone", "email"] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            role="tab"
+            aria-selected={method === value}
+            className={cn(
+              "min-h-11 rounded-full text-[15px] font-semibold transition",
+              method === value ? "bg-white text-[#104d49] shadow-sm dark:bg-card dark:text-teal-100" : "text-muted-foreground",
+            )}
+            onClick={() => setMethod(value)}
+          >
+            {value === "phone" ? t("phoneTab") : t("emailTab")}
+          </button>
+        ))}
+      </div>
+      {method === "phone" ? <PhoneLoginForm redirectTo={redirectTo} /> : null}
+      {method === "email" ? (
       <Form {...form}>
         <form
           className="space-y-4"
@@ -120,6 +147,7 @@ export default function LoginPage() {
           </button>
         </form>
       </Form>
+      ) : null}
     </AuthShell>
   );
 }

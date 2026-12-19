@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { AmountRow, AppCard, DetailRow, DetailSkeleton, EmptyState, appButton } from "@/components/app/ui";
 import { CaseProgress, OrderStatusHero } from "@/components/orders/CaseProgress";
 import { PaymentStatusBadge, ServiceStatusBadge } from "@/components/orders/CaseStatusBadge";
+import { OrderAccountCard } from "@/components/account/OrderAccountCard";
 import { CliqPaymentCard } from "@/components/orders/CliqPaymentCard";
 import { RecipientLine } from "@/components/orders/RecipientPicker";
 import { casesApi } from "@/lib/api/cases";
@@ -213,30 +214,30 @@ export function TrackOrderView({ token }: { token: string }) {
 
         <CliqPaymentCard caseStatus={order.status} invoice={order.invoice} reference={order.reference} />
 
-        <AppCard className="overflow-hidden">
-          <div className="bg-gradient-to-br from-[#eef6f3] to-transparent p-5 dark:from-teal-500/10">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#104d49] text-white">
-              <UserPlus className="h-5 w-5" />
-            </span>
-            <p className="mt-3 text-[17px] font-bold text-foreground">{t("claimTitle")}</p>
-            <p className="mt-1 text-[14px] leading-6 text-muted-foreground">{t("claimDescription")}</p>
-            {!hydrated ? null : isAuthenticated ? (
+        {hydrated && !isAuthenticated ? (
+          <div className="space-y-3">
+            {/* The order leaves the tracking link once it is on an account, so go to the account's orders. */}
+            <OrderAccountCard token={token} onCreated={() => router.push(`/${locale}/requests`)} />
+            <Link href={`/${locale}/login?redirect=${encodeURIComponent(trackingPath)}`} className={cn(appButton.secondary, "w-full")}>
+              {t("loginToClaim")}
+            </Link>
+          </div>
+        ) : null}
+        {hydrated && isAuthenticated ? (
+          <AppCard className="overflow-hidden">
+            <div className="bg-gradient-to-br from-[#eef6f3] to-transparent p-5 dark:from-teal-500/10">
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#104d49] text-white">
+                <UserPlus className="h-5 w-5" />
+              </span>
+              <p className="mt-3 text-[17px] font-bold text-foreground">{t("claimTitle")}</p>
+              <p className="mt-1 text-[14px] leading-6 text-muted-foreground">{t("claimDescription")}</p>
               <button type="button" className={cn(appButton.primary, "mt-4 w-full")} onClick={() => claimMutation.mutate()} disabled={claimMutation.isPending}>
                 {claimMutation.isPending ? <Loader2 className="animate-spin" /> : <UserPlus />}
                 {claimMutation.isPending ? t("claiming") : t("claimButton")}
               </button>
-            ) : (
-              <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                <Link href={`/${locale}/login?redirect=${encodeURIComponent(trackingPath)}`} className={appButton.primary}>
-                  {t("loginToClaim")}
-                </Link>
-                <Link href={`/${locale}/register?redirect=${encodeURIComponent(trackingPath)}`} className={appButton.secondary}>
-                  {t("registerToClaim")}
-                </Link>
-              </div>
-            )}
-          </div>
-        </AppCard>
+            </div>
+          </AppCard>
+        ) : null}
       </div>
     </div>
   );

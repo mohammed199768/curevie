@@ -94,7 +94,7 @@ export function DashboardSidebar({ locale }: DashboardSidebarProps) {
           </Avatar>
           <div className="min-w-0">
             <p className="truncate text-[14px] font-semibold">{patient?.full_name || tCommon("patientFallback")}</p>
-            <p className="truncate text-[12px] text-muted-foreground">{patient?.email || "-"}</p>
+            <p className="truncate text-[12px] text-muted-foreground">{patient?.email || patient?.phone || "-"}</p>
           </div>
         </Link>
 

@@ -99,7 +99,7 @@ function PublicMobileBottomNav() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-semibold">{patient?.full_name || "User"}</div>
-                  <div className="truncate text-xs text-muted-foreground">{patient?.email || ""}</div>
+                  <div className="truncate text-xs text-muted-foreground">{patient?.email || patient?.phone || ""}</div>
                 </div>
               </div>
 

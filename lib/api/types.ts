@@ -22,7 +22,8 @@ export interface ApiListResponse<T> {
 export interface PatientUser {
   id: string;
   full_name: string;
-  email: string;
+  /** Null for accounts made from an order: they sign in with a phone code. */
+  email: string | null;
   phone: string;
   secondary_phone?: string | null;
   role: "PATIENT";

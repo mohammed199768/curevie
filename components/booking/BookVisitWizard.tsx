@@ -25,6 +25,7 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { OrderAccountCard } from "@/components/account/OrderAccountCard";
 import { CliqPaymentCard } from "@/components/orders/CliqPaymentCard";
 import { AreaSelect } from "@/components/orders/AreaSelect";
 import { RecipientPicker } from "@/components/orders/RecipientPicker";
@@ -125,6 +126,8 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
   // Set when the server asks for a check the settings did not announce (settings not loaded yet).
   const [requiredByServer, setRequiredByServer] = useState<VerificationRules | null>(null);
   const [createdOrder, setCreatedOrder] = useState<GuestCaseCreated | null>(null);
+  // The order moved onto a new account: its tracking link no longer works.
+  const [accountMade, setAccountMade] = useState(false);
 
   const category = PUBLIC_SERVICE_CATEGORIES.find((item) => item.slug === slug) || null;
   const isLab = category?.serviceKind === "LAB";
@@ -182,6 +185,7 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
     setEntry(null);
     setShowErrors(false);
     setCreatedOrder(null);
+    setAccountMade(false);
   };
 
   const handleOpenChange = (next: boolean) => {
@@ -556,14 +560,17 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#5a7a50] text-white">
                   <Check className="h-4 w-4" strokeWidth={2.6} />
                 </span>
-                {tForm("guest.successDescription")}
+                {accountMade ? tForm("guest.successOnAccount") : tForm("guest.successDescription")}
               </div>
               <CliqPaymentCard
                 caseStatus={createdOrder.case.status}
                 invoice={createdOrder.case.invoice}
                 reference={createdOrder.case.reference}
               />
-              <TrackingLinkCard token={createdOrder.tracking_token} reference={createdOrder.case.reference} />
+              <OrderAccountCard token={createdOrder.tracking_token} onCreated={() => setAccountMade(true)} />
+              {accountMade ? null : (
+                <TrackingLinkCard token={createdOrder.tracking_token} reference={createdOrder.case.reference} />
+              )}
             </div>
           ) : null}
         </div>

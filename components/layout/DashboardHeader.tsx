@@ -119,7 +119,7 @@ export function DashboardHeader() {
             <DropdownMenuContent align="end" className="w-60 rounded-2xl p-2">
               <div className="flex items-center gap-2 px-2 py-2 text-sm">
                 <UserCircle2 className="h-4 w-4 text-muted-foreground" />
-                <span className="truncate">{patient?.email || "-"}</span>
+                <span className="truncate">{patient?.email || patient?.phone || "-"}</span>
               </div>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild className="rounded-xl py-2.5">

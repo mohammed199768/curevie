@@ -114,7 +114,16 @@
     "rateLimited": "Too many attempts. Please wait 15 minutes and try again.",
     "emailExists": "This email is already registered.",
     "area": "Area",
-    "addressPlaceholder": "Street, building, floor"
+    "addressPlaceholder": "Street, building, floor",
+    "phoneTab": "Phone number",
+    "emailTab": "Email",
+    "phoneHint": "Enter your phone number and we will send you a code on WhatsApp. No password.",
+    "phoneSendCode": "Send me the code",
+    "phoneCodeSent": "We sent you a 6-digit code. Enter it here.",
+    "phoneCodeLabel": "Code",
+    "phoneResend": "Send the code again",
+    "phoneNoAccount": "There is no account with this number yet. After any visit order you can create your account in one tap.",
+    "phoneMultipleAccounts": "More than one account uses this number. Sign in with your email."
   },
   "dashboard": {
     "welcome": "Welcome back",
@@ -1223,7 +1232,8 @@
     "addressRequired": "Please enter the visit address.",
     "guest": {
       "successTitle": "Your order was placed",
-      "successDescription": "We'll call you to confirm the visit. Use the link below to follow your order."
+      "successDescription": "We'll call you to confirm the visit. Use the link below to follow your order.",
+      "successOnAccount": "We'll call you to confirm the visit. Follow your order from your account."
     }
   },
   "trackPage": {
@@ -1786,5 +1796,25 @@
     "iosStep3": "Tap “Add”, and the Curevie icon appears on your home screen.",
     "iosOpenSafari": "You opened this link inside another app. Open it in Safari first (⋯ then “Open in Safari”).",
     "gotIt": "Got it"
+  },
+  "orderAccount": {
+    "title": "Save your details so you never fill them in again",
+    "description": "We make an account from this order: name, phone, area and address. No email and no password.",
+    "benefit1": "Book your next visit quickly",
+    "benefit2": "Follow your orders and results in one place",
+    "benefit3": "Sign in with your phone and a WhatsApp code",
+    "create": "Create my account",
+    "creating": "Creating your account...",
+    "codeSent": "We sent a 6-digit code to",
+    "codeLabel": "Code",
+    "confirm": "Confirm and create my account",
+    "resend": "Send the code again",
+    "codeResent": "We sent a new code.",
+    "doneTitle": "Your account is ready",
+    "doneExisting": "The order was added to your account",
+    "doneDescription": "Next time, just enter your phone number and a WhatsApp code signs you in.",
+    "openOrders": "Go to my orders",
+    "alreadyClaimed": "This order is already on an account. Sign in with your phone number to see it.",
+    "multipleAccounts": "More than one account uses this number. Sign in with your email and add the order there."
   }
 }

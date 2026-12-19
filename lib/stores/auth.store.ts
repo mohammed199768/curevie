@@ -4,7 +4,8 @@ import type { PatientUser } from "@/lib/api/types";
 export interface Patient {
   id: string;
   full_name: string;
-  email: string;
+  /** Null for accounts made from an order: they sign in with a phone code. */
+  email: string | null;
   phone: string;
   secondary_phone?: string | null;
   gender?: string | null;

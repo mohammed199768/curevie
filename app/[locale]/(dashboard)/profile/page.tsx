@@ -732,7 +732,7 @@ function ProfileScreen() {
             />
           </div>
           <h1 className="mt-3 text-[21px] font-bold text-foreground">{profilePatient?.full_name || tCommon("patientFallback")}</h1>
-          <p className="mt-0.5 text-[14px] text-muted-foreground">{profilePatient?.email}</p>
+          <p className="mt-0.5 text-[14px] text-muted-foreground" dir="ltr">{profilePatient?.email || profilePatient?.phone}</p>
           {profilePatient?.is_vip ? (
             <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#fff4e0] px-3 py-1.5 text-[13px] font-bold text-[#8a5200] dark:bg-amber-500/15 dark:text-amber-200">
               <Crown className="h-4 w-4" />
@@ -770,7 +770,10 @@ function ProfileScreen() {
         <AppCard className="divide-y divide-[var(--app-card-border)] overflow-hidden">
           <MenuRow icon={User} tone="teal" label={t("tabs.personal")} onClick={() => openSection("personal")} />
           <MenuRow icon={HeartPulse} tone="rose" label={t("tabs.medical")} onClick={() => openSection("medical")} />
-          <MenuRow icon={Lock} tone="stone" label={t("tabs.security")} onClick={() => openSection("security")} />
+          {/* Accounts made from an order sign in with a phone code: no password to change. */}
+          {profilePatient && !profilePatient.email ? null : (
+            <MenuRow icon={Lock} tone="stone" label={t("tabs.security")} onClick={() => openSection("security")} />
+          )}
         </AppCard>
       </section>
 

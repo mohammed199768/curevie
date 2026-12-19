@@ -11,6 +11,7 @@ import { z } from "zod";
 import { Illustration } from "@/components/app/ui";
 import { AreaSelect } from "@/components/orders/AreaSelect";
 import { RecipientLine, RecipientPicker } from "@/components/orders/RecipientPicker";
+import { OrderAccountCard } from "@/components/account/OrderAccountCard";
 import { TrackingLinkCard } from "@/components/orders/TrackingLinkCard";
 import {
   EMPTY_GUEST_VERIFICATION,
@@ -144,6 +145,8 @@ export function GuestServiceRequestDialog({
   const [requiredByServer, setRequiredByServer] = useState<VerificationRules | null>(null);
   const pendingTrackingRef = useRef<Parameters<typeof onRequestCreated>[0] | null>(null);
   const [createdOrder, setCreatedOrder] = useState<GuestCaseCreated | null>(null);
+  // The order moved onto a new account: its tracking link no longer works.
+  const [accountMade, setAccountMade] = useState(false);
   const orderableEntries = useMemo(() => entries.filter(isOrderableCatalogEntry), [entries]);
   const [selectedEntryIds, setSelectedEntryIds] = useState<string[]>([]);
 
@@ -328,6 +331,7 @@ export function GuestServiceRequestDialog({
     if (!nextOpen) {
       // The tracking token is shown only once; drop it when the dialog closes.
       setCreatedOrder(null);
+      setAccountMade(false);
       setStage("details");
     }
     onOpenChange(nextOpen);
@@ -366,7 +370,7 @@ export function GuestServiceRequestDialog({
               </DialogTitle>
               <DialogDescription className="max-w-2xl text-sm leading-6 text-white/86 sm:leading-7">
                 {createdOrder
-                  ? tForm("guest.successDescription")
+                  ? accountMade ? tForm("guest.successOnAccount") : tForm("guest.successDescription")
                   : stage === "verify"
                     ? tVerify("stepDescriptionGuest")
                     : t("guestRequest.description", { category: categoryTitle })}
@@ -380,7 +384,10 @@ export function GuestServiceRequestDialog({
                 <div className="flex justify-center">
                   <Illustration name="order-placed" className="h-36 w-auto" sizes="160px" />
                 </div>
-                <TrackingLinkCard token={createdOrder.tracking_token} reference={createdOrder.case.reference} />
+                <OrderAccountCard token={createdOrder.tracking_token} onCreated={() => setAccountMade(true)} />
+                {accountMade ? null : (
+                  <TrackingLinkCard token={createdOrder.tracking_token} reference={createdOrder.case.reference} />
+                )}
                 <RecipientLine
                   gender={createdOrder.case.recipient_gender}
                   ageGroup={createdOrder.case.recipient_age_group}
