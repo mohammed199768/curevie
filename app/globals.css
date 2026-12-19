@@ -518,3 +518,16 @@ html[lang="ar"] {
   }
 }
 
+/* Public pages share the home hero's type pair: every heading in the hero serif, everything else in the
+   body sans (already the default). Kept outside the Tailwind layers so it wins over per-heading font classes. */
+[data-public-site] :is(h1, h2, h3) {
+  font-family: var(--font-editorial), serif;
+  letter-spacing: -0.01em;
+}
+
+html[lang="ar"] [data-public-site] :is(h1, h2, h3),
+[dir="rtl"] [data-public-site] :is(h1, h2, h3),
+[data-public-site][dir="rtl"] :is(h1, h2, h3) {
+  font-family: var(--font-editorial-arabic), serif;
+  letter-spacing: normal;
+}

@@ -1,20 +1,20 @@
 {
-  "name": "Curevie",
+  "id": "/",
+  "name": "Curevie | كيورفي",
   "short_name": "Curevie",
-  "icons": [
-    {
-      "src": "/icon.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "/icon.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
-  ],
+  "description": "Home healthcare in Amman: doctor visits, nursing, lab tests and imaging at home.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "ar",
+  "dir": "auto",
+  "categories": ["medical", "health"],
   "theme_color": "#104d49",
   "background_color": "#f5f8f6",
-  "display": "standalone",
-  "start_url": "/"
+  "icons": [
+    { "src": "/pwa-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
 }

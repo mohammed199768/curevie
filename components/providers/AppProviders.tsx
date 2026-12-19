@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { ReactNode, useEffect, useState } from "react";
 import { Toaster } from "sonner";
+import { InstallAppBanner } from "@/components/pwa/InstallAppBanner";
 import { restoreSession } from "@/lib/session";
 
 interface AppProvidersProps {
@@ -44,6 +45,7 @@ export function AppProviders({ children }: AppProvidersProps) {
       <QueryClientProvider client={queryClient}>
         <SessionBootstrap />
         {children}
+        <InstallAppBanner />
         <Toaster richColors closeButton position="top-right" />
       </QueryClientProvider>
     </ThemeProvider>

@@ -1748,5 +1748,43 @@
       "sent": "Your request reached the Curevie team. They will contact you on your phone.",
       "fillDetailsFirst": "Please type your name and phone number in the order first."
     }
+  },
+  "bookVisit": {
+    "stepOf": "Step {current} of {total}",
+    "back": "Back",
+    "next": "Next",
+    "send": "Send request",
+    "typeTitle": "What kind of care do you need?",
+    "typeHint": "Pick one, then choose the visit.",
+    "visitTitle": "Choose the visit",
+    "visitHint": "Tap the one that fits.",
+    "labHint": "Lab packages. The price includes the home sample visit.",
+    "visitEmpty": "Nothing is available here right now.",
+    "labSingleTests": "Or choose single tests",
+    "contactTitle": "Your name and phone",
+    "contactHint": "We text a code to this number to confirm it, and use it to reach you about the visit.",
+    "phoneTitle": "Confirm your number",
+    "phoneHint": "Send the code and enter it here.",
+    "detailsTitle": "Who is it for, and where?",
+    "detailsHint": "We need these to send the right specialist to the right address.",
+    "idTitle": "Your ID",
+    "idHint": "We check an ID before sending anyone, then your request is sent.",
+    "doneHint": "Pay now with CliQ, or later from your tracking link.",
+    "selected": "Visit",
+    "change": "Change",
+    "total": "Total",
+    "totalWithFee": "Total (includes the {fee} sample visit)"
+  },
+  "installApp": {
+    "title": "Install the Curevie app",
+    "hint": "Book and follow your visits in one tap from your home screen.",
+    "install": "Install",
+    "close": "Close",
+    "iosTitle": "Add it to your Home Screen",
+    "iosStep1": "Tap the Share button in Safari (the square with an arrow).",
+    "iosStep2": "Choose “Add to Home Screen”.",
+    "iosStep3": "Tap “Add”, and the Curevie icon appears on your home screen.",
+    "iosOpenSafari": "You opened this link inside another app. Open it in Safari first (⋯ then “Open in Safari”).",
+    "gotIt": "Got it"
   }
 }

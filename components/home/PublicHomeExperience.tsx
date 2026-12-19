@@ -7,7 +7,6 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   Activity,
   Brain,
@@ -22,10 +21,10 @@ import {
   Shield,
   Stethoscope,
 } from "lucide-react";
+import { BookVisitWizard } from "@/components/booking/BookVisitWizard";
 import { PrelaunchInlineNotice, PrelaunchNoticeDialog } from "@/components/shared/PrelaunchNotice";
 import { onGuestRequestDialogOpen } from "@/lib/analytics";
 import { BOOKINGS_ENABLED } from "@/lib/launch";
-import { useAuthStore } from "@/lib/stores/auth.store";
 import { cn } from "@/lib/utils";
 import {
   fetchPublicServiceCounts,
@@ -45,8 +44,6 @@ const categoryIcons = {
 export function PublicHomeExperience() {
   const locale = useLocale();
   const t = useTranslations("homeExperience");
-  const router = useRouter();
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const prefersReducedMotion = useReducedMotion();
   const isArabic = locale === "ar";
   const rtlBidiStyle = isArabic ? ({ unicodeBidi: "plaintext" } as const) : undefined;
@@ -54,6 +51,7 @@ export function PublicHomeExperience() {
   const workflowRef = useRef<HTMLElement | null>(null);
   const servicesRef = useRef<HTMLDivElement | null>(null);
   const [guestRequestOpen, setGuestRequestOpen] = useState(false);
+  const [bookVisitOpen, setBookVisitOpen] = useState(false);
 
   const countsQuery = useQuery({
     queryKey: ["public-home", "service-counts"],
@@ -133,23 +131,6 @@ export function PublicHomeExperience() {
           start: "top 70%",
         },
       });
-
-      if (!isMobileWorkflow) {
-        gsap.fromTo(
-          "[data-story-line]",
-          { scaleX: 0, transformOrigin: isArabic ? "right center" : "left center" },
-          {
-            scaleX: 1,
-            ease: "none",
-            scrollTrigger: {
-              trigger: "[data-story-steps]",
-              start: "top 60%",
-              end: "bottom 70%",
-              scrub: true,
-            },
-          },
-        );
-      }
 
       const storySteps = gsap.utils.toArray<HTMLElement>("[data-story-step]");
       storySteps.forEach((step) => {
@@ -301,21 +282,29 @@ export function PublicHomeExperience() {
   const workflowSteps = [
     {
       key: "step1" as const,
+      accent: "#86ab62",
+      surface: "linear-gradient(180deg, rgba(134,171,98,0.14) 0%, rgba(255,255,255,0.96) 58%, rgba(255,255,255,1) 100%)",
       index: "01",
       Icon: ListChecks,
     },
     {
       key: "step2" as const,
+      accent: "#104d49",
+      surface: "linear-gradient(180deg, rgba(16,77,73,0.14) 0%, rgba(255,255,255,0.96) 58%, rgba(255,255,255,1) 100%)",
       index: "02",
       Icon: CalendarCheck2,
     },
     {
       key: "step3" as const,
+      accent: "#5a7a50",
+      surface: "linear-gradient(180deg, rgba(90,122,80,0.14) 0%, rgba(255,255,255,0.96) 58%, rgba(255,255,255,1) 100%)",
       index: "03",
       Icon: Home,
     },
     {
       key: "step4" as const,
+      accent: "#304a43",
+      surface: "linear-gradient(180deg, rgba(48,74,67,0.14) 0%, rgba(255,255,255,0.96) 58%, rgba(255,255,255,1) 100%)",
       index: "04",
       Icon: FileText,
     },
@@ -368,16 +357,10 @@ export function PublicHomeExperience() {
   ];
 
   const openHomeRequestDialog = () => {
-    // Once ordering is live, patients order from their dashboard and guests pick items from the catalog.
+    // Once ordering is live, a step-by-step popup picks the care type and the visit (and, for guests,
+    // checks the phone and the ID and sends the order).
     if (BOOKINGS_ENABLED) {
-      if (isAuthenticated) {
-        router.push(`/${locale}/requests/new`);
-        return;
-      }
-      // Guests order from a category page: bring the category list next to the hero into view.
-      const board = servicesRef.current;
-      board?.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "center" });
-      board?.querySelector<HTMLElement>("a[href]")?.focus({ preventScroll: true });
+      setBookVisitOpen(true);
       return;
     }
 
@@ -594,82 +577,106 @@ export function PublicHomeExperience() {
         </div>
       </section>
 
-      <section ref={workflowRef} className="relative isolate overflow-hidden bg-brand-deep text-white">
-        <div className="absolute inset-x-0 top-0 h-1 bg-brand-accent" />
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,var(--brand-primary)_0%,var(--brand-deep)_58%,var(--brand-deeper)_100%)]" />
+      {/* Same card language as the About page pillars: light surface, tinted white cards, framed proof. */}
+      <section ref={workflowRef} className="relative isolate overflow-hidden border-y border-[#d9e6df] bg-[#fbfcfa]">
+        <div className="pointer-events-none absolute inset-y-0 end-0 w-1/3 bg-[radial-gradient(circle_at_top_right,rgba(134,171,98,0.11),transparent_42%)]" />
+        <div className="perf-drift-slow pointer-events-none absolute start-[-9rem] top-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(16,77,73,0.08)_0%,rgba(16,77,73,0.02)_44%,transparent_72%)]" />
 
-        <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-24 lg:px-8 lg:py-28">
+        <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
           <div data-story-intro className="grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(20rem,0.85fr)] lg:items-end lg:gap-16">
             <div className="max-w-3xl">
-              <div className="type-eyebrow text-brand-sage">
+              <div className="type-eyebrow text-brand-stone">
                 {t("workflow.eyebrow")}
               </div>
-              <h2 className="type-section-title mt-4 max-w-3xl text-white">
+              <h2 className="type-section-title mt-4 max-w-3xl text-brand-primary">
                 {t("workflow.title")}
               </h2>
-              <p className="type-body-lead mt-5 max-w-2xl text-white/76 sm:text-lg">
+              <p className="mt-5 max-w-2xl text-base leading-8 text-[#304a43] sm:text-lg">
                 {t("workflow.copy")}
               </p>
             </div>
 
-            <div data-story-intro-panel className="border-s-2 border-brand-accent ps-5 sm:ps-6">
+            <div
+              data-story-intro-panel
+              className="rounded-[1.8rem] border border-[#104d49]/10 bg-white/90 p-6 shadow-[0_28px_80px_-50px_rgba(15,79,72,0.24)]"
+            >
               <div className="flex items-start gap-4">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-accent text-brand-primary">
-                  <Shield className="h-[18px] w-[18px]" />
+                <div className="mt-1 flex h-12 w-12 shrink-0 items-center justify-center rounded-[1.15rem] bg-[#104d49] text-white">
+                  <Shield className="h-5 w-5" />
                 </div>
-                <div>
-                  <div className="font-semibold text-white">{t("workflow.assuranceTitle")}</div>
-                  <div className="mt-2 text-sm leading-7 text-white/68">{t("workflow.assuranceCopy")}</div>
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-[#104d49]">{t("workflow.assuranceTitle")}</div>
+                  <div className="mt-2 text-sm leading-7 text-[#304a43]">{t("workflow.assuranceCopy")}</div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div data-story-steps className="relative mt-14 sm:mt-16 lg:mt-20">
-            <div className="absolute inset-x-[8%] top-7 hidden h-px bg-white/12 lg:block" />
-            <div
-              data-story-line
-              className="absolute inset-x-[8%] top-7 hidden h-px origin-left bg-brand-accent lg:block"
-            />
-
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {workflowSteps.map((step) => (
-                <motion.article
-                  key={step.key}
-                  data-story-step
-                  whileHover={prefersReducedMotion ? undefined : { y: -4 }}
-                  transition={{ type: "spring", stiffness: 220, damping: 22 }}
-                  className="relative flex min-h-full flex-col"
+          <div data-story-steps className="mt-12 grid gap-5 sm:grid-cols-2 lg:mt-16 lg:grid-cols-4">
+            {workflowSteps.map((step) => (
+              <motion.article
+                key={step.key}
+                data-story-step
+                whileHover={prefersReducedMotion ? undefined : { y: -12, rotateX: 3, rotateY: isArabic ? -4 : 4 }}
+                transition={{ type: "spring", stiffness: 220, damping: 18, mass: 0.75 }}
+                className="h-full transform-gpu [perspective:1200px]"
+              >
+                <div
+                  data-story-card
+                  className="group relative flex h-full min-h-[18.5rem] flex-col overflow-hidden rounded-[1.9rem] border border-white bg-white p-5 shadow-[0_30px_90px_-58px_rgba(16,77,73,0.3)]"
+                  style={{ background: step.surface }}
                 >
-                  <div data-story-marker className="relative z-10 mb-5 flex items-center justify-between gap-3 lg:px-5">
-                    <div className="flex h-14 w-14 items-center justify-center rounded-full border-4 border-brand-deep bg-brand-accent text-brand-primary shadow-[0_10px_30px_-18px_rgba(0,0,0,0.7)]">
-                      <step.Icon className="h-5 w-5" />
+                  <div
+                    className="pointer-events-none absolute inset-x-5 top-0 h-20 translate-y-[-25%] opacity-0 transition-[opacity,transform] duration-500 group-hover:translate-y-0 group-hover:opacity-100"
+                    style={{ background: `radial-gradient(circle, ${step.accent}1e 0%, transparent 72%)` }}
+                  />
+                  <div className="relative z-10 flex items-start justify-between gap-4">
+                    <div
+                      className="flex h-14 w-14 items-center justify-center rounded-[1.2rem] text-white shadow-[0_20px_54px_-32px_rgba(0,0,0,0.24)] transition-transform duration-500 group-hover:-translate-y-1"
+                      style={{ background: `linear-gradient(145deg, ${step.accent} 0%, #104d49 100%)` }}
+                    >
+                      <step.Icon className="h-6 w-6" />
                     </div>
-                    <span className="text-sm font-semibold tabular-nums text-white/52">{step.index}</span>
-                  </div>
-
-                  <div data-story-card className="flex flex-1 flex-col rounded-[1.65rem] border border-white/12 bg-white/[0.07] p-5 sm:p-6">
-                    <div className="type-eyebrow text-brand-sage">
+                    <div
+                      className={cn(
+                        "rounded-full px-3 py-1 text-[0.72rem] font-semibold",
+                        isArabic ? "tracking-[0.06em]" : "uppercase tracking-[0.2em]",
+                      )}
+                      style={{ color: step.accent, backgroundColor: `${step.accent}1a` }}
+                    >
+                      <span className="tabular-nums">{step.index}</span>
+                      {" · "}
                       {t(`workflow.${step.key}.eyebrow`)}
                     </div>
-                    <h3 className="type-card-title mt-3 text-white">
+                  </div>
+
+                  <div className="relative z-10 mt-8">
+                    <h3 className="text-[1.4rem] font-semibold leading-[1.2] text-[#104d49]">
                       {t(`workflow.${step.key}.title`)}
                     </h3>
-                    <p className="mt-4 text-sm leading-7 text-white/72">
+                    <p className="mt-4 text-sm leading-7 text-[#304a43] sm:text-[0.96rem]">
                       {t(`workflow.${step.key}.copy`)}
                     </p>
-                    <div data-story-proof className="mt-6 border-t border-white/10 pt-4 text-sm font-medium leading-6 text-[#dce9e4]">
+                  </div>
+
+                  <div className="relative z-10 mt-auto pt-8">
+                    <div
+                      data-story-proof
+                      className="rounded-[1.35rem] border border-[#104d49]/10 bg-white/78 px-4 py-4 text-sm font-medium leading-6 text-[#104d49]"
+                    >
                       {t(`workflow.${step.key}.proof`)}
                     </div>
                   </div>
-                </motion.article>
-              ))}
-            </div>
+                </div>
+              </motion.article>
+            ))}
           </div>
         </div>
       </section>
 
       </div>
+
+      {BOOKINGS_ENABLED ? <BookVisitWizard open={bookVisitOpen} onOpenChange={setBookVisitOpen} /> : null}
 
       {BOOKINGS_ENABLED ? null : (
         <PrelaunchNoticeDialog

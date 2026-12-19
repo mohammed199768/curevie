@@ -8,6 +8,19 @@ const nextConfig = {
   // Images are pre-sized WebP and API media is cached by nginx; Vercel image optimization is not used.
   images: { unoptimized: true },
   reactStrictMode: true,
+  // The service worker must never be cached, so a new version is picked up at once.
+  async headers() {
+    return [
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'" },
+        ],
+      },
+    ];
+  },
   experimental: {
     optimizePackageImports: [
       "lucide-react",
