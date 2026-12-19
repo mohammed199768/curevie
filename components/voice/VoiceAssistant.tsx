@@ -1,23 +1,29 @@
 "use client";
 
 /**
- * The voice assistant on the patient site (R-013 phase 1c): a big button, the consent step, then a call with the
- * voice worker over LiveKit. The panel shows live captions of both sides, a mute and a hang-up button, and the two
- * steps only the screen can do: taking the ID photo, and showing the sent order with its tracking link.
+ * The voice assistant on the patient site (R-013): a small avatar in the corner, the consent step, then a call with
+ * the voice worker over LiveKit. During the call a slim bar shows the avatar (listening, thinking, speaking), the
+ * last words said, and mute and hang-up; tapping it opens the whole conversation. The bar moves to the top of the
+ * screen while the booking popup is open, so the assistant can fill the form in front of the visitor.
  *
  * The worker talks to this page through LiveKit RPC; only calls from the room's agent are accepted:
- * - curevie.open_id_camera {name}          → show the ID photo step (the upload checks the name on the document)
+ * - curevie.page {op, …}                   → the page tools (lib/voice/page-tools.ts): read the screen, open a
+ *                                            page, pick a visit, fill the booking form, press its buttons, glow
+ * - curevie.open_id_camera {name}          → show the ID photo step (orders taken by voice)
  * - curevie.show_order {reference, track_url}
- * and this page answers with curevie.id_photo_done {token} after the upload.
+ * and this page tells the worker what happens on screen: curevie.page_event {type, …} (page-registry.ts
+ * emitAssistantEvent) and curevie.id_photo_done {token} after an ID upload in this panel.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { isAxiosError } from "axios";
 import {
   Camera,
   CheckCircle2,
+  ChevronDown,
   Loader2,
   Mic,
   MicOff,
@@ -30,7 +36,11 @@ import { assistantApi, useVoiceAssistantStatus } from "@/lib/api/assistant";
 import { isIdCheckAccepted, verificationApi } from "@/lib/api/verification";
 import { getApiError } from "@/lib/utils/apiError";
 import { useAuthStore } from "@/lib/stores/auth.store";
+import { useBookingStore } from "@/lib/stores/booking.store";
 import { cn } from "@/lib/utils";
+import { setAssistantEventSink } from "@/lib/voice/page-registry";
+import { PAGE_TOOLS_VERSION, runPageTool } from "@/lib/voice/page-tools";
+import { AssistantAvatar, type AvatarMood } from "./AssistantAvatar";
 
 type Phase = "closed" | "consent" | "connecting" | "live" | "ended" | "error";
 type AgentState = "listening" | "thinking" | "speaking" | "other";
@@ -53,6 +63,9 @@ interface SentOrder {
 }
 
 const MAX_CAPTIONS = 40;
+/** The corner bubble that invites a first-time visitor is shown once per browser tab. */
+const BUBBLE_SEEN_KEY = "curevie.voice.bubble";
+const BUBBLE_MS = 7000;
 
 /** Only links back to this site are shown (the worker builds them from PUBLIC_SITE_URL). */
 function safeTrackUrl(value: unknown): string | null {
@@ -79,6 +92,8 @@ export function VoiceAssistant() {
   const isRtl = locale === "ar";
   const signedIn = useAuthStore((state) => state.isAuthenticated);
   const status = useVoiceAssistantStatus();
+  const router = useRouter();
+  const bookVisitOpen = useBookingStore((state) => state.bookVisitOpen);
 
   const [phase, setPhase] = useState<Phase>("closed");
   const [error, setError] = useState<string>("GENERIC");
@@ -88,6 +103,9 @@ export function VoiceAssistant() {
   const [needsAudioTap, setNeedsAudioTap] = useState(false);
   const [idStep, setIdStep] = useState<IdStep | null>(null);
   const [order, setOrder] = useState<SentOrder | null>(null);
+  // The whole conversation under the call bar; the bar alone shows only the last words.
+  const [expanded, setExpanded] = useState(false);
+  const [bubble, setBubble] = useState(false);
 
   // The livekit-client Room, loaded on demand so the page does not carry it until a call starts.
   const roomRef = useRef<import("livekit-client").Room | null>(null);
@@ -99,14 +117,57 @@ export function VoiceAssistant() {
   const hangUp = useCallback(async () => {
     const room = roomRef.current;
     roomRef.current = null;
+    setAssistantEventSink(null);
     if (room) await room.disconnect();
   }, []);
+
+  // What the page tools need from this page: its router and the booking popup.
+  const pageHostRef = useRef({ locale, navigate: (path: string) => router.push(path), openBooking: () => useBookingStore.getState().setBookVisitOpen(true) });
+  pageHostRef.current = { locale, navigate: (path) => router.push(path), openBooking: () => useBookingStore.getState().setBookVisitOpen(true) };
 
   useEffect(() => () => void hangUp(), [hangUp]);
 
   useEffect(() => {
     captionsEndRef.current?.scrollIntoView({ block: "end" });
-  }, [captions]);
+  }, [captions, expanded]);
+
+  // Development only (dropped from production builds): run a page tool from the browser console without a call.
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production") return undefined;
+    const target = window as unknown as { __curevieVoice?: unknown };
+    target.__curevieVoice = { page: (request: Record<string, unknown>) => runPageTool(pageHostRef.current, request) };
+    return () => {
+      delete target.__curevieVoice;
+    };
+  }, []);
+
+  // The steps only this panel can show (orders taken by voice) open the conversation by themselves.
+  useEffect(() => {
+    if (idStep || order) setExpanded(true);
+  }, [idStep, order]);
+
+  // The booking popup keeps the top strip free for the call bar while a call is live (globals.css).
+  const callOn = phase === "live";
+  useEffect(() => {
+    if (!callOn) return undefined;
+    document.body.setAttribute("data-voice-live", "");
+    return () => document.body.removeAttribute("data-voice-live");
+  }, [callOn]);
+
+  // A short invitation next to the avatar, once per tab.
+  const available = Boolean(status.data?.available);
+  useEffect(() => {
+    if (!available || phase !== "closed") return undefined;
+    try {
+      if (window.sessionStorage.getItem(BUBBLE_SEEN_KEY)) return undefined;
+      window.sessionStorage.setItem(BUBBLE_SEEN_KEY, "1");
+    } catch {
+      return undefined;
+    }
+    setBubble(true);
+    const timer = window.setTimeout(() => setBubble(false), BUBBLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [available, phase]);
 
   const upsertCaption = useCallback((caption: Caption) => {
     setCaptions((previous) => {
@@ -122,9 +183,17 @@ export function VoiceAssistant() {
     setIdStep(null);
     setOrder(null);
     setMuted(false);
+    setExpanded(false);
+    // The booking popup's code loads now, so the assistant can open it at once.
+    useBookingStore.getState().wantBookVisit();
     let micFailure: ((error: unknown) => string | undefined) | undefined;
     try {
-      const ticket = await assistantApi.startSession({ consent: true, page: window.location.pathname.slice(0, 200), language: locale });
+      const ticket = await assistantApi.startSession({
+        consent: true,
+        page: window.location.pathname.slice(0, 200),
+        language: locale,
+        page_tools: PAGE_TOOLS_VERSION,
+      });
       const { Room, RoomEvent, Track, MediaDeviceFailure } = await import("livekit-client");
       micFailure = MediaDeviceFailure.getFailure;
       const room = new Room({ adaptiveStream: false, dynacast: false });
@@ -134,6 +203,18 @@ export function VoiceAssistant() {
         const participant = room.remoteParticipants.get(identity);
         return Boolean(participant?.isAgent);
       };
+
+      room.registerRpcMethod("curevie.page", async (data: RpcInvocationData) => {
+        if (!fromAgent(data.callerIdentity)) throw new Error("not allowed");
+        let request: Record<string, unknown> = {};
+        try {
+          const parsed: unknown = JSON.parse(data.payload || "{}");
+          if (parsed && typeof parsed === "object") request = parsed as Record<string, unknown>;
+        } catch {
+          request = {};
+        }
+        return JSON.stringify(await runPageTool(pageHostRef.current, request));
+      });
 
       room.registerRpcMethod("curevie.open_id_camera", async (data: RpcInvocationData) => {
         if (!fromAgent(data.callerIdentity)) throw new Error("not allowed");
@@ -199,6 +280,14 @@ export function VoiceAssistant() {
       });
 
       await room.connect(ticket.url, ticket.token);
+      // What happens on screen (a code sent, the order sent…) is told to the worker while the call lasts.
+      setAssistantEventSink((event) => {
+        const agent = Array.from(room.remoteParticipants.values()).find((participant) => participant.isAgent);
+        if (!agent || roomRef.current !== room) return;
+        void room.localParticipant
+          .performRpc({ destinationIdentity: agent.identity, method: "curevie.page_event", payload: JSON.stringify(event), responseTimeout: 8_000 })
+          .catch(() => undefined);
+      });
       // The tap on «موافق» is the user gesture browsers need before playing sound.
       await room.startAudio().catch(() => undefined);
       setNeedsAudioTap(!room.canPlaybackAudio);
@@ -252,7 +341,7 @@ export function VoiceAssistant() {
     setPhase("closed");
   }, [hangUp]);
 
-  if (!status.data?.available && phase === "closed") return null;
+  if (!available && phase === "closed") return null;
 
   const statusLine =
     phase === "connecting" ? t("connecting")
@@ -260,39 +349,199 @@ export function VoiceAssistant() {
         : agentState === "thinking" ? t("state.thinking")
           : muted ? t("state.muted")
             : t("state.listening");
+  const mood: AvatarMood =
+    phase === "connecting" || agentState === "thinking" ? "thinking"
+      : agentState === "speaking" ? "speaking"
+        : phase === "live" && !muted ? "listening"
+          : "idle";
+  const lastCaption = captions[captions.length - 1];
+  // Above the page's bottom bar on phones; opposite the reading side, like the old button.
+  const corner = cn("bottom-[calc(env(safe-area-inset-bottom)+5.25rem)] md:bottom-6", isRtl ? "left-4 md:left-6" : "right-4 md:right-6");
+
+  const conversation = (
+    <div className="space-y-3" aria-live="polite">
+      {captions.length === 0 && phase === "live" && <p className="text-muted-foreground">{t("hint")}</p>}
+      {captions.map((caption) => (
+        <p
+          key={caption.id}
+          className={cn(
+            "w-fit max-w-[90%] rounded-2xl px-3 py-2",
+            caption.who === "agent" ? "bg-muted" : "ms-auto bg-primary/10",
+            !caption.final && "opacity-80",
+          )}
+        >
+          <span className="sr-only">{caption.who === "agent" ? t("who.agent") : t("who.me")}: </span>
+          {caption.text}
+        </p>
+      ))}
+      <div ref={captionsEndRef} />
+    </div>
+  );
+
+  const idCard = idStep && phase === "live" && (
+    <div className="mt-4 space-y-3 rounded-xl border-2 border-primary/40 p-4">
+      <p className="font-semibold">{t("id.title")}</p>
+      <p className="text-sm text-muted-foreground">{t("id.help")}</p>
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        onChange={(event) => void onIdPhoto(event.target.files?.[0])}
+      />
+      {idStep.status === "done" ? (
+        <p className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
+          <CheckCircle2 className="h-5 w-5" aria-hidden /> {t("id.done")}
+        </p>
+      ) : (
+        <button
+          type="button"
+          disabled={idStep.status === "uploading"}
+          onClick={() => fileRef.current?.click()}
+          className="flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary text-lg font-semibold text-primary-foreground disabled:opacity-60"
+        >
+          {idStep.status === "uploading" ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Camera className="h-6 w-6" aria-hidden />}
+          {idStep.status === "uploading" ? t("id.uploading") : idStep.status === "failed" ? t("id.retake") : t("id.take")}
+        </button>
+      )}
+      {idStep.status === "failed" && <p className="text-sm text-red-600" role="alert">{t("id.failed")}</p>}
+    </div>
+  );
+
+  const orderCard = order && (
+    <div className="mt-4 space-y-2 rounded-xl border-2 border-emerald-500/50 bg-emerald-50 p-4 dark:bg-emerald-950/30">
+      <p className="flex items-center gap-2 font-semibold">
+        <CheckCircle2 className="h-5 w-5 text-emerald-600" aria-hidden /> {t("order.sent")}
+      </p>
+      {order.reference && <p>{t("order.reference", { reference: order.reference })}</p>}
+      {order.trackUrl && (
+        <a href={order.trackUrl} className="inline-flex h-12 items-center rounded-xl bg-primary px-4 font-semibold text-primary-foreground">
+          {t("order.track")}
+        </a>
+      )}
+    </div>
+  );
 
   return (
     <>
       {phase === "closed" ? (
-        <button
-          type="button"
-          onClick={() => setPhase("consent")}
-          aria-label={t("open")}
-          className={cn(
-            "fixed z-[140] flex h-16 items-center gap-2 rounded-full px-5",
-            "bottom-[calc(env(safe-area-inset-bottom)+5.25rem)] md:bottom-6",
-            isRtl ? "left-4 md:left-6" : "right-4 md:right-6",
-            "bg-primary text-base font-semibold text-primary-foreground shadow-lg",
-            "transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/40",
-          )}
-        >
-          <Mic className="h-7 w-7" aria-hidden />
-          <span>{t("button")}</span>
-        </button>
-      ) : (
+        <div data-voice-assistant className={cn("fixed z-[140]", corner)}>
+          <button
+            type="button"
+            onClick={() => {
+              setBubble(false);
+              setPhase("consent");
+            }}
+            onMouseEnter={() => setBubble(true)}
+            onMouseLeave={() => setBubble(false)}
+            onFocus={() => setBubble(true)}
+            onBlur={() => setBubble(false)}
+            aria-label={t("open")}
+            className="group relative flex rounded-full transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/40"
+          >
+            <AssistantAvatar size={60} />
+            {/* Ready to talk. */}
+            <span aria-hidden className="absolute bottom-0.5 end-0.5 flex h-4 w-4 items-center justify-center rounded-full border-2 border-background bg-emerald-500" />
+          </button>
+          {bubble ? (
+            <span
+              aria-hidden
+              // Floats above the avatar, so the avatar itself never moves.
+              className={cn(
+                "assistant-bubble pointer-events-none absolute bottom-full mb-2 w-max max-w-[12rem] rounded-2xl bg-background px-3 py-2 text-sm font-semibold leading-5 text-foreground shadow-lg ring-1 ring-black/5",
+                isRtl ? "left-0 rounded-bl-sm" : "right-0 rounded-br-sm",
+              )}
+            >
+              {t("bubble")}
+            </span>
+          ) : null}
+        </div>
+      ) : phase === "live" ? (
         <section
+          data-voice-assistant
           role="dialog"
           aria-modal="false"
           aria-label={t("title")}
+          // Stays usable while the booking popup (a modal that blocks the rest of the page) is open.
+          style={{ pointerEvents: "auto" }}
+          className={cn(
+            // Above the booking popup and its dimmed backdrop (ui/dialog.tsx: z-200 and z-210).
+            "fixed z-[220] flex overflow-hidden rounded-2xl border bg-background/95 shadow-2xl backdrop-blur",
+            bookVisitOpen
+              ? "inset-x-2 top-[calc(env(safe-area-inset-top)+0.5rem)] mx-auto max-w-md flex-col"
+              : cn("w-[calc(100vw-2rem)] max-w-sm flex-col-reverse", corner),
+          )}
+        >
+          <div className="flex items-center gap-2 px-3 py-2">
+            <button
+              type="button"
+              onClick={() => setExpanded((value) => !value)}
+              aria-expanded={expanded}
+              aria-label={expanded ? t("collapse") : t("expand")}
+              className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            >
+              <AssistantAvatar mood={mood} size={46} />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground" role="status">
+                  {statusLine}
+                  <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", expanded !== bookVisitOpen ? "" : "rotate-180")} aria-hidden />
+                </span>
+                <span className="line-clamp-2 text-sm leading-5">{lastCaption?.text || t("hint")}</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void toggleMute()}
+              aria-pressed={muted}
+              aria-label={muted ? t("unmute") : t("mute")}
+              className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-full border", muted && "border-amber-500 bg-amber-50 text-amber-700")}
+            >
+              {muted ? <MicOff className="h-5 w-5" aria-hidden /> : <Mic className="h-5 w-5" aria-hidden />}
+            </button>
+            <button
+              type="button"
+              onClick={() => void hangUp()}
+              aria-label={t("hangUp")}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-red-600 text-white"
+            >
+              <PhoneOff className="h-5 w-5" aria-hidden />
+            </button>
+          </div>
+          {needsAudioTap && (
+            <div className="px-3 pb-2">
+              <button
+                type="button"
+                onClick={() => void roomRef.current?.startAudio().then(() => setNeedsAudioTap(false))}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-primary font-semibold"
+              >
+                <Volume2 className="h-5 w-5" aria-hidden /> {t("tapForSound")}
+              </button>
+            </div>
+          )}
+          {expanded && (
+            <div className={cn("max-h-[45vh] overflow-y-auto px-3 py-3 text-base leading-relaxed", bookVisitOpen ? "border-t" : "border-b")}>
+              {conversation}
+              {idCard}
+              {orderCard}
+            </div>
+          )}
+        </section>
+      ) : (
+        <section
+          data-voice-assistant
+          role="dialog"
+          aria-modal="false"
+          aria-label={t("title")}
+          style={{ pointerEvents: "auto" }}
           className={cn(
             "fixed z-[150] flex max-h-[min(80vh,640px)] w-[calc(100vw-2rem)] max-w-md flex-col overflow-hidden rounded-2xl border bg-background shadow-2xl",
-            "bottom-[calc(env(safe-area-inset-bottom)+5.25rem)] md:bottom-6",
-            isRtl ? "left-4 md:left-6" : "right-4 md:right-6",
+            corner,
           )}
         >
           <header className="flex items-center justify-between gap-3 border-b px-4 py-3">
-            <div className="flex items-center gap-2">
-              <span className={cn("h-3 w-3 rounded-full", phase === "live" ? "animate-pulse bg-emerald-500" : "bg-muted-foreground/40")} aria-hidden />
+            <div className="flex items-center gap-3">
+              <AssistantAvatar mood={mood} size={40} />
               <h2 className="text-lg font-bold">{t("title")}</h2>
             </div>
             <button
@@ -334,72 +583,13 @@ export function VoiceAssistant() {
               </p>
             )}
 
-            {(phase === "live" || phase === "ended") && (
-              <div className="space-y-3" aria-live="polite">
-                {captions.length === 0 && phase === "live" && <p className="text-muted-foreground">{t("hint")}</p>}
-                {captions.map((caption) => (
-                  <p
-                    key={caption.id}
-                    className={cn(
-                      "w-fit max-w-[90%] rounded-2xl px-3 py-2",
-                      caption.who === "agent" ? "bg-muted" : "ms-auto bg-primary/10",
-                      !caption.final && "opacity-80",
-                    )}
-                  >
-                    <span className="sr-only">{caption.who === "agent" ? t("who.agent") : t("who.me")}: </span>
-                    {caption.text}
-                  </p>
-                ))}
-                <div ref={captionsEndRef} />
-              </div>
+            {phase === "ended" && (
+              <>
+                {conversation}
+                {orderCard}
+                {!order && <p className="mt-4 text-muted-foreground">{t("ended")}</p>}
+              </>
             )}
-
-            {idStep && phase === "live" && (
-              <div className="mt-4 space-y-3 rounded-xl border-2 border-primary/40 p-4">
-                <p className="font-semibold">{t("id.title")}</p>
-                <p className="text-sm text-muted-foreground">{t("id.help")}</p>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  className="hidden"
-                  onChange={(event) => void onIdPhoto(event.target.files?.[0])}
-                />
-                {idStep.status === "done" ? (
-                  <p className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
-                    <CheckCircle2 className="h-5 w-5" aria-hidden /> {t("id.done")}
-                  </p>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={idStep.status === "uploading"}
-                    onClick={() => fileRef.current?.click()}
-                    className="flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary text-lg font-semibold text-primary-foreground disabled:opacity-60"
-                  >
-                    {idStep.status === "uploading" ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Camera className="h-6 w-6" aria-hidden />}
-                    {idStep.status === "uploading" ? t("id.uploading") : idStep.status === "failed" ? t("id.retake") : t("id.take")}
-                  </button>
-                )}
-                {idStep.status === "failed" && <p className="text-sm text-red-600" role="alert">{t("id.failed")}</p>}
-              </div>
-            )}
-
-            {order && (
-              <div className="mt-4 space-y-2 rounded-xl border-2 border-emerald-500/50 bg-emerald-50 p-4 dark:bg-emerald-950/30">
-                <p className="flex items-center gap-2 font-semibold">
-                  <CheckCircle2 className="h-5 w-5 text-emerald-600" aria-hidden /> {t("order.sent")}
-                </p>
-                {order.reference && <p>{t("order.reference", { reference: order.reference })}</p>}
-                {order.trackUrl && (
-                  <a href={order.trackUrl} className="inline-flex h-12 items-center rounded-xl bg-primary px-4 font-semibold text-primary-foreground">
-                    {t("order.track")}
-                  </a>
-                )}
-              </div>
-            )}
-
-            {phase === "ended" && !order && <p className="mt-4 text-muted-foreground">{t("ended")}</p>}
 
             {phase === "error" && (
               <div className="space-y-3" role="alert">
@@ -410,39 +600,6 @@ export function VoiceAssistant() {
               </div>
             )}
           </div>
-
-          {phase === "live" && (
-            <footer className="space-y-2 border-t px-4 py-3">
-              <p className="text-sm text-muted-foreground" role="status">{statusLine}</p>
-              {needsAudioTap && (
-                <button
-                  type="button"
-                  onClick={() => void roomRef.current?.startAudio().then(() => setNeedsAudioTap(false))}
-                  className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-primary font-semibold"
-                >
-                  <Volume2 className="h-5 w-5" aria-hidden /> {t("tapForSound")}
-                </button>
-              )}
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => void toggleMute()}
-                  aria-pressed={muted}
-                  className="flex h-14 flex-1 items-center justify-center gap-2 rounded-xl border text-base font-medium"
-                >
-                  {muted ? <MicOff className="h-5 w-5" aria-hidden /> : <Mic className="h-5 w-5" aria-hidden />}
-                  {muted ? t("unmute") : t("mute")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void hangUp()}
-                  className="flex h-14 flex-1 items-center justify-center gap-2 rounded-xl bg-red-600 text-base font-semibold text-white"
-                >
-                  <PhoneOff className="h-5 w-5" aria-hidden /> {t("hangUp")}
-                </button>
-              </div>
-            </footer>
-          )}
 
           {(phase === "ended" || phase === "error") && (
             <footer className="border-t px-4 py-3">

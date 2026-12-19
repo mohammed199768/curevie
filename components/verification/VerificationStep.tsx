@@ -21,6 +21,7 @@ import {
 } from "@/lib/api/verification";
 import { getApiError } from "@/lib/utils/apiError";
 import { cn } from "@/lib/utils";
+import { emitAssistantEvent, useAssistantPart, type AssistantPartSnapshot } from "@/lib/voice/page-registry";
 
 /** What ordering requires and what this account already did. Only for logged-in patients. */
 export function useVerificationStatus(enabled = true) {
@@ -122,12 +123,14 @@ function PhoneCodeField({
   const requestMutation = useMutation({
     mutationFn: () => verificationApi.requestPhoneCode(phone, guest),
     onSuccess: () => {
+      emitAssistantEvent("code_sent");
       setCodeSent(true);
       setCode("");
       setError(null);
       setSecondsLeft(RESEND_CODE_SECONDS);
     },
     onError: (requestError) => {
+      emitAssistantEvent("code_error");
       setError(getVerificationErrorMessage(requestError, t));
       // The limit was reached, but an earlier code may still be valid: let the person type it.
       if (getApiError(requestError).code === "TOO_MANY_CODES") setCodeSent(true);
@@ -137,16 +140,61 @@ function PhoneCodeField({
   const confirmMutation = useMutation({
     mutationFn: () => verificationApi.confirmPhoneCode(phone, code, guest),
     onSuccess: (result) => {
+      emitAssistantEvent("phone_verified");
       setError(null);
       onVerified(result.verification_token);
     },
     onError: (confirmError) => {
+      emitAssistantEvent("code_error");
       const { code: errorCode } = getApiError(confirmError);
       setError(getVerificationErrorMessage(confirmError, t));
       if (errorCode === "CODE_EXPIRED" || errorCode === "TOO_MANY_ATTEMPTS") {
         setCode("");
         setSecondsLeft(0);
       }
+    },
+  });
+
+  const phoneLooksValid = isJordanianMobile(phone);
+  const canSend = phoneLooksValid && !requestMutation.isPending && !(codeSent && secondsLeft > 0);
+
+  // The voice assistant (page-registry.ts) can send the code, type the digits the person reads out, and confirm.
+  // It never sees the code that was sent, only what is typed here.
+  useAssistantPart("phone-code", {
+    snapshot: (): AssistantPartSnapshot =>
+      verified
+        ? { info: { phone_verified: true } }
+        : {
+            info: { code_sent: codeSent, phone_code_error: error },
+            fields: codeSent ? [{ id: "phone_code", label: t("phone.codeLabel"), value: code, required: true }] : [],
+            actions: [
+              { id: "send_code", label: codeSent ? t("phone.resend") : t("phone.sendCode"), disabled: !canSend },
+              ...(codeSent ? [{ id: "confirm_code", label: t("phone.confirm"), disabled: code.length !== 6 || confirmMutation.isPending }] : []),
+            ],
+          },
+    fill: (field, value) => {
+      if (field !== "phone_code") return undefined;
+      if (verified) return { ok: false, error: "The phone is already verified." };
+      if (!codeSent) return { ok: false, error: "No code was sent yet: press send_code first." };
+      const digits = String(value ?? "").replace(/\D/g, "").slice(0, 6);
+      setCode(digits);
+      setError(null);
+      return digits.length === 6 ? { ok: true, value: digits } : { ok: false, value: digits, error: "The code is 6 digits." };
+    },
+    press: (action) => {
+      if (action === "send_code") {
+        if (verified) return { ok: false, error: "The phone is already verified." };
+        if (!canSend) return { ok: false, error: phoneLooksValid ? "A code was just sent: wait before sending another." : t("errors.INVALID_PHONE") };
+        requestMutation.mutate();
+        return { ok: true };
+      }
+      if (action === "confirm_code") {
+        if (verified) return { ok: false, error: "The phone is already verified." };
+        if (code.length !== 6 || confirmMutation.isPending) return { ok: false, error: "Type the 6 digits first (fill phone_code)." };
+        confirmMutation.mutate();
+        return { ok: true };
+      }
+      return undefined;
     },
   });
 
@@ -158,8 +206,6 @@ function PhoneCodeField({
       </p>
     );
   }
-
-  const phoneLooksValid = isJordanianMobile(phone);
 
   return (
     <div className="space-y-3">
@@ -179,6 +225,7 @@ function PhoneCodeField({
           type="button"
           onClick={() => requestMutation.mutate()}
           disabled={requestMutation.isPending || !phoneLooksValid}
+          data-assistant="send_code"
           className="app-press flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[#104d49] px-5 text-[15px] font-semibold text-white disabled:opacity-50"
         >
           {requestMutation.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <MessageSquareText className="h-5 w-5" />}
@@ -200,6 +247,7 @@ function PhoneCodeField({
               maxLength={6}
               dir="ltr"
               aria-label={t("phone.codeLabel")}
+              data-assistant="phone_code"
               placeholder="••••••"
               className="h-[52px] min-w-0 flex-1 rounded-2xl border border-[#cfded7] bg-white px-4 text-center text-[22px] font-bold tracking-[0.4em] text-[#12312d] outline-none ring-[#86ab62] focus:ring-2"
             />
@@ -207,6 +255,7 @@ function PhoneCodeField({
               type="button"
               onClick={() => confirmMutation.mutate()}
               disabled={code.length !== 6 || confirmMutation.isPending}
+              data-assistant="confirm_code"
               className="app-press flex min-h-[52px] shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#104d49] px-5 text-[15px] font-semibold text-white disabled:opacity-50"
             >
               {confirmMutation.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : null}

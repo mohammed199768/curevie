@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { ReactNode, useEffect, useState } from "react";
 import { Toaster } from "sonner";
+import { GlobalBookVisit } from "@/components/booking/GlobalBookVisit";
 import { InstallAppBanner } from "@/components/pwa/InstallAppBanner";
 import { VoiceAssistant } from "@/components/voice/VoiceAssistant";
 import { restoreSession } from "@/lib/session";
@@ -47,6 +48,7 @@ export function AppProviders({ children }: AppProvidersProps) {
         <SessionBootstrap />
         {children}
         <InstallAppBanner />
+        <GlobalBookVisit />
         {/* Shown only while GET /assistant/status reports the voice assistant available. */}
         <VoiceAssistant />
         <Toaster richColors closeButton position="top-right" />

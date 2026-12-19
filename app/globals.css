@@ -531,3 +531,160 @@ html[lang="ar"] [data-public-site] :is(h1, h2, h3),
   font-family: var(--font-editorial-arabic), serif;
   letter-spacing: normal;
 }
+
+/* ---- Voice assistant (components/voice): the avatar's moods, the glow on a field the assistant filled or points
+   at (lib/voice/page-registry.ts glowAssistantTarget), and room for the call bar above the booking popup. */
+.assistant-avatar-ring {
+  opacity: 0;
+}
+
+.assistant-avatar-mouth,
+.assistant-avatar-dots {
+  display: none;
+}
+
+.assistant-avatar-eyes,
+.assistant-avatar-mouth,
+.assistant-avatar-dots circle {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.assistant-avatar[data-mood="speaking"] .assistant-avatar-smile,
+.assistant-avatar[data-mood="thinking"] .assistant-avatar-smile {
+  display: none;
+}
+
+.assistant-avatar[data-mood="speaking"] .assistant-avatar-mouth {
+  display: block;
+}
+
+.assistant-avatar[data-mood="thinking"] .assistant-avatar-dots {
+  display: block;
+}
+
+@keyframes assistant-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+}
+
+@keyframes assistant-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes assistant-talk {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes assistant-dot {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  30% {
+    transform: translateY(-2.5px);
+    opacity: 1;
+  }
+}
+
+@keyframes assistant-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(134, 171, 98, 0);
+  }
+  20%,
+  70% {
+    box-shadow: 0 0 0 4px rgba(134, 171, 98, 0.75), 0 0 22px 6px rgba(134, 171, 98, 0.45);
+  }
+}
+
+@keyframes assistant-bubble {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+[data-assistant-glow] {
+  border-radius: 1rem;
+  box-shadow: 0 0 0 4px rgba(134, 171, 98, 0.75);
+}
+
+.assistant-bubble {
+  animation: assistant-bubble 260ms ease-out both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .assistant-avatar-ring {
+    animation: assistant-ring 2.6s ease-out infinite;
+  }
+
+  .assistant-avatar[data-mood="listening"] .assistant-avatar-ring {
+    animation-duration: 1.3s;
+  }
+
+  .assistant-avatar[data-mood="thinking"] .assistant-avatar-ring,
+  .assistant-avatar[data-mood="speaking"] .assistant-avatar-ring {
+    animation: none;
+  }
+
+  .assistant-avatar-eyes {
+    animation: assistant-blink 4.8s ease-in-out infinite;
+  }
+
+  .assistant-avatar[data-mood="speaking"] .assistant-avatar-mouth {
+    animation: assistant-talk 0.34s ease-in-out infinite;
+  }
+
+  .assistant-avatar[data-mood="thinking"] .assistant-avatar-dots circle {
+    animation: assistant-dot 1s ease-in-out infinite;
+  }
+
+  .assistant-avatar[data-mood="thinking"] .assistant-avatar-dots circle:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+
+  .assistant-avatar[data-mood="thinking"] .assistant-avatar-dots circle:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+
+  [data-assistant-glow] {
+    animation: assistant-glow 2.4s ease-in-out both;
+  }
+}
+
+/* While a call is live its bar sits at the top of the screen: the booking popup leaves that strip free. */
+body[data-voice-live] [data-booking-dialog] {
+  max-height: calc(100dvh - 6.75rem);
+}
+
+@media (min-width: 640px) {
+  body[data-voice-live] [data-booking-dialog] {
+    max-height: calc(100dvh - 12rem);
+  }
+}

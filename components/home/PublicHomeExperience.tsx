@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "framer-motion";
 import { gsap } from "gsap";
@@ -21,10 +21,10 @@ import {
   Shield,
   Stethoscope,
 } from "lucide-react";
-import { BookVisitWizard } from "@/components/booking/BookVisitWizard";
 import { PrelaunchInlineNotice, PrelaunchNoticeDialog } from "@/components/shared/PrelaunchNotice";
 import { onGuestRequestDialogOpen } from "@/lib/analytics";
 import { BOOKINGS_ENABLED } from "@/lib/launch";
+import { useBookingStore } from "@/lib/stores/booking.store";
 import { cn } from "@/lib/utils";
 import {
   fetchPublicServiceCounts,
@@ -51,7 +51,10 @@ export function PublicHomeExperience() {
   const workflowRef = useRef<HTMLElement | null>(null);
   const servicesRef = useRef<HTMLDivElement | null>(null);
   const [guestRequestOpen, setGuestRequestOpen] = useState(false);
-  const [bookVisitOpen, setBookVisitOpen] = useState(false);
+  // The booking popup is mounted once for the whole site (GlobalBookVisit); load it with the home page.
+  const setBookVisitOpen = useBookingStore((state) => state.setBookVisitOpen);
+  const wantBookVisit = useBookingStore((state) => state.wantBookVisit);
+  useEffect(() => wantBookVisit(), [wantBookVisit]);
 
   const countsQuery = useQuery({
     queryKey: ["public-home", "service-counts"],
@@ -676,7 +679,6 @@ export function PublicHomeExperience() {
 
       </div>
 
-      {BOOKINGS_ENABLED ? <BookVisitWizard open={bookVisitOpen} onOpenChange={setBookVisitOpen} /> : null}
 
       {BOOKINGS_ENABLED ? null : (
         <PrelaunchNoticeDialog

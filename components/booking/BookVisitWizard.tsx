@@ -23,11 +23,11 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { OrderAccountCard } from "@/components/account/OrderAccountCard";
 import { CliqPaymentCard } from "@/components/orders/CliqPaymentCard";
-import { AreaSelect } from "@/components/orders/AreaSelect";
+import { AreaSelect, useAreas } from "@/components/orders/AreaSelect";
 import { RecipientPicker } from "@/components/orders/RecipientPicker";
 import { TrackingLinkCard } from "@/components/orders/TrackingLinkCard";
 import {
@@ -41,17 +41,20 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { onRequestCreated } from "@/lib/analytics";
+import { getAreaLabel } from "@/lib/api/areas";
 import { casesApi, type GuestCaseCreated, type RecipientAgeGroup, type RecipientGender } from "@/lib/api/cases";
 import { useLabHomeVisitFee, usePublicSettings, type VerificationRules } from "@/lib/api/settings";
 import {
   getVerificationErrorMessage,
   getVerificationRequired,
+  isIdCheckAccepted,
   isIdCheckFailedError,
   markIdCheckFailed,
 } from "@/lib/api/verification";
 import { formatCurrency } from "@/lib/formatting";
 import { fetchLabPackages, labVisitFeeApplies } from "@/lib/lab-packages";
 import { getOrderErrorMessage } from "@/lib/order-errors";
+import { isRecipientAgeGroup, isRecipientGender } from "@/lib/order-recipient";
 import { getMinScheduleInputValue, isFutureScheduleInput, scheduleInputToIso } from "@/lib/order-items";
 import {
   buildNewRequestHref,
@@ -65,6 +68,13 @@ import {
 } from "@/lib/public-service-categories";
 import { useAuthStore } from "@/lib/stores/auth.store";
 import { cn } from "@/lib/utils";
+import {
+  emitAssistantEvent,
+  useAssistantPart,
+  type AssistantAction,
+  type AssistantField,
+  type AssistantResult,
+} from "@/lib/voice/page-registry";
 
 const CATEGORY_ICONS = {
   medicalVisits: Stethoscope,
@@ -91,6 +101,38 @@ type Details = {
 };
 
 const EMPTY_DETAILS: Details = { gender: null, ageGroup: null, areaId: "", address: "", scheduledFor: "", notes: "" };
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SERVICE_KINDS = ["MEDICAL", "NURSING", "RADIOLOGY", "LAB"] as const;
+
+/** The visit the voice assistant picked (worker choose_service → backend resolve_ref), as a catalog entry. */
+function entryFromAssistant(value: unknown): PublicCatalogEntry | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  if (typeof raw.id !== "string" || !UUID_PATTERN.test(raw.id) || typeof raw.name !== "string" || !raw.name.trim()) return null;
+  const base = {
+    id: raw.id,
+    name: raw.name.trim().slice(0, 200),
+    description: null,
+    categoryName: null,
+    price: typeof raw.price === "number" && Number.isFinite(raw.price) ? raw.price : null,
+  };
+  if (raw.type === "service") {
+    const kind = SERVICE_KINDS.find((item) => item === raw.service_kind) || "MEDICAL";
+    return { ...base, type: "service", serviceKind: kind, requiresFasting: raw.requires_fasting === true };
+  }
+  if (raw.type === "package") {
+    return {
+      ...base,
+      type: "package",
+      servicesCount: Number(raw.services_count) || 0,
+      includedServices: [],
+      savings: null,
+      isLab: raw.is_lab === true,
+    };
+  }
+  return null;
+}
 
 /**
  * "Book a home visit": one question per screen. Care type, then the visit, then (guests) name and phone,
@@ -228,6 +270,7 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
       });
     },
     onSuccess: (result) => {
+      emitAssistantEvent("order_sent", { reference: result.case.reference });
       setCreatedOrder(result);
       // A phone code and an ID upload each serve one order.
       setVerification(EMPTY_GUEST_VERIFICATION);
@@ -238,6 +281,7 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
       }
     },
     onError: (error) => {
+      emitAssistantEvent("order_error");
       // The server still misses the phone code or the ID (or the upload expired): back to that screen.
       const missing = getVerificationRequired(error);
       if (missing) {
@@ -288,6 +332,127 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
     if (step === "id") return createMutation.mutate();
   };
 
+  // ---- The voice assistant (page-registry.ts): it fills these fields and moves between screens for a guest who is
+  // on a call, through the same state the visitor's own typing uses. It can never press the button that sends.
+  const areasQuery = useAreas();
+  const areaName = (id: string) => getAreaLabel(areasQuery.data?.find((area) => area.id === id), locale);
+  const idFailed = Boolean(verification.idDocumentToken && verification.idCheck) && !isIdCheckAccepted(verification.idCheck);
+
+  useEffect(() => {
+    if (idDone) emitAssistantEvent("id_accepted");
+  }, [idDone]);
+  useEffect(() => {
+    if (idFailed) emitAssistantEvent("id_failed");
+  }, [idFailed]);
+
+  /** Brings the screen that holds a field into view: backward any time; forward stays with the next button. */
+  const showStep = (target: Step): string | undefined => {
+    if (step === target) return undefined;
+    if (steps.indexOf(target) < stepIndex) {
+      goTo(target);
+      return undefined;
+    }
+    return "Saved. It shows once the form reaches that screen: press next.";
+  };
+
+  const fillFromAssistant = (field: string, value: unknown): AssistantResult | undefined => {
+    const mine = ["name", "phone", "gender", "age_group", "area", "address", "visit_time", "notes"];
+    if (!mine.includes(field)) return undefined;
+    if (!open || !entry || isAuthenticated || step === "done") return { ok: false, error: "Choose a visit first (choose_service)." };
+    const text = typeof value === "string" ? value.trim() : "";
+    const detail = (patch: Partial<Details>, shown: string, error?: string): AssistantResult => {
+      setDetails((current) => ({ ...current, ...patch }));
+      const note = showStep("details");
+      return error ? { ok: false, value: shown, error } : { ok: true, value: shown, ...(note ? { note } : {}) };
+    };
+    if (field === "name") {
+      setName(text.slice(0, 100));
+      const note = showStep("contact");
+      return text.length >= 2 ? { ok: true, value: text, ...(note ? { note } : {}) } : { ok: false, value: text, error: tBooking("fullNameMin") };
+    }
+    if (field === "phone") {
+      setPhone(text.slice(0, 20));
+      const note = showStep("contact");
+      return PHONE_PATTERN.test(text) ? { ok: true, value: text, ...(note ? { note } : {}) } : { ok: false, value: text, error: tBooking("invalidPhone") };
+    }
+    if (field === "gender") {
+      return isRecipientGender(text) ? detail({ gender: text }, tRecipient(`gender.${text}`)) : { ok: false, error: "MALE or FEMALE." };
+    }
+    if (field === "age_group") {
+      return isRecipientAgeGroup(text) ? detail({ ageGroup: text }, tRecipient(`ageShort.${text}`)) : { ok: false, error: "ADULT or CHILD." };
+    }
+    if (field === "area") {
+      const id = value && typeof value === "object" ? (value as { id?: unknown }).id : null;
+      if (typeof id !== "string" || !UUID_PATTERN.test(id)) return { ok: false, error: "Not an area." };
+      if (areasQuery.data && !areasQuery.data.some((area) => area.id === id)) return { ok: false, error: tForm("areaRequired") };
+      return detail({ areaId: id }, areaName(id) || String((value as { name?: unknown }).name || ""));
+    }
+    if (field === "address") {
+      return detail({ address: text.slice(0, 500) }, text, text.length >= 3 ? undefined : tForm("addressRequired"));
+    }
+    if (field === "visit_time") {
+      if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(text)) return { ok: false, error: "Use the form 2026-12-20T10:30." };
+      if (!isFutureScheduleInput(text)) return { ok: false, value: text, error: tForm("scheduledInPast") };
+      return detail({ scheduledFor: text }, text.replace("T", " "));
+    }
+    return detail({ notes: text.slice(0, 1000) }, text);
+  };
+
+  const pressFromAssistant = (action: string): AssistantResult | undefined => {
+    if (!open) return undefined;
+    if (action === "send") return { ok: false, error: "Only the visitor sends the order." };
+    if (action === "back") {
+      if (step === "type" || step === "done") return { ok: false, error: "No back button on this screen." };
+      goBack();
+      return { ok: true };
+    }
+    if (action === "change_visit") {
+      if (step === "done") return { ok: false, error: "The order was already sent." };
+      goTo(slug ? "visit" : "type");
+      return { ok: true };
+    }
+    if (action !== "next") return undefined;
+    if (step !== "contact" && step !== "phone" && step !== "details" && step !== "id") {
+      return { ok: false, error: "No next button on this screen." };
+    }
+    if (sendsOrder) return { ok: false, error: "The button here sends the order: only the visitor presses it." };
+    if (step === "contact" && (!nameValid || !phoneValid)) {
+      setShowErrors(true);
+      return { ok: false, error: "The name or the phone is missing or not valid." };
+    }
+    if (step === "phone" && !phoneDone) return { ok: false, error: "The phone is not verified yet." };
+    if (step === "details" && !detailsValid) {
+      setShowErrors(true);
+      return { ok: false, error: "Some details are missing." };
+    }
+    submitOrNext();
+    return { ok: true };
+  };
+
+  const pickFromAssistant = (value: unknown): AssistantResult => {
+    const picked = entryFromAssistant(value);
+    if (!picked) return { ok: false, error: "Not a visit." };
+    const kind = picked.type === "service" ? picked.serviceKind : null;
+    const category =
+      picked.type === "package"
+        ? PUBLIC_SERVICE_CATEGORIES.find((item) => item.slug === (picked.isLab ? "lab-diagnostics" : "care-programs"))
+        : PUBLIC_SERVICE_CATEGORIES.find((item) => item.serviceKind === kind);
+    setSlug(category?.slug || null);
+    setCreatedOrder(null);
+    setAccountMade(false);
+    setShowErrors(false);
+    setEntry(picked);
+    if (isAuthenticated) {
+      // Patients finish on their own order page, as when they pick a visit by hand.
+      onOpenChange(false);
+      router.push(buildNewRequestHref(locale, [toCatalogItemRef(picked)]));
+      return { ok: true, value: picked.name, note: "Their own order page opened with this visit." };
+    }
+    setStep("contact");
+    onOpenChange(true);
+    return { ok: true, value: picked.name };
+  };
+
   const stepTitle = {
     type: t("typeTitle"),
     visit: category ? tHome(`categories.${category.translationKey}.title`) : t("visitTitle"),
@@ -313,10 +478,65 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
     createMutation.isPending || (step === "phone" && !phoneDone) || (step === "id" && !idDone);
   const sendsOrder = step === "id" || (step === "details" && !needId);
 
+  useAssistantPart("booking", {
+    pick: pickFromAssistant,
+    fill: fillFromAssistant,
+    press: pressFromAssistant,
+    snapshot: () => {
+      if (!open) return null;
+      const fields: AssistantField[] = [];
+      if (step === "contact") {
+        fields.push(
+          { id: "name", label: tBooking("fullName"), value: name, required: true, error: name && !nameValid ? tBooking("fullNameMin") : null },
+          { id: "phone", label: tBooking("phone"), value: phone, required: true, error: phone && !phoneValid ? tBooking("invalidPhone") : null },
+        );
+      }
+      if (step === "details") {
+        fields.push(
+          { id: "gender", label: tRecipient("genderLabel"), value: details.gender || "", required: true, options: [{ value: "MALE", label: tRecipient("gender.MALE") }, { value: "FEMALE", label: tRecipient("gender.FEMALE") }] },
+          { id: "age_group", label: tRecipient("ageLabel"), value: details.ageGroup || "", required: true, options: [{ value: "ADULT", label: tRecipient("ageShort.ADULT") }, { value: "CHILD", label: tRecipient("ageShort.CHILD") }] },
+          { id: "area", label: tOrders("area.label"), value: details.areaId ? areaName(details.areaId) : "", required: true },
+          { id: "address", label: tForm("addressPlaceholder"), value: details.address, required: true },
+          { id: "visit_time", label: tForm("scheduledFor"), value: details.scheduledFor.replace("T", " "), error: isFutureScheduleInput(details.scheduledFor) ? null : tForm("scheduledInPast") },
+          { id: "notes", label: tForm("notesPlaceholder"), value: details.notes },
+        );
+      }
+      const actions: AssistantAction[] = [];
+      if (step === "contact" || step === "phone" || step === "details" || step === "id") {
+        actions.push(
+          sendsOrder
+            ? { id: "send", label: t("send"), commit: true, disabled: primaryDisabled }
+            : { id: "next", label: t("next"), disabled: primaryDisabled },
+        );
+      }
+      if (step !== "type" && step !== "done") actions.push({ id: "back", label: t("back") });
+      if (entry && step !== "visit" && step !== "type" && step !== "done") actions.push({ id: "change_visit", label: t("change") });
+      return {
+        form: "booking",
+        title: stepTitle,
+        step,
+        info: {
+          visit: entry?.name ?? null,
+          total,
+          phone_verified: needPhone ? phoneDone : null,
+          id_photo: needId ? (idDone ? "accepted" : idFailed ? "not accepted" : "missing") : null,
+          order_reference: createdOrder?.case.reference ?? null,
+        },
+        fields,
+        actions,
+      };
+    },
+  });
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         data-public-site
+        data-booking-dialog
+        // The voice assistant's bar sits outside this popup: using it must not close the popup.
+        onInteractOutside={(event) => {
+          if ((event.target as HTMLElement | null)?.closest?.("[data-voice-assistant]")) event.preventDefault();
+        }}
         className="bottom-2 top-auto flex max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] translate-y-0 flex-col gap-0 overflow-hidden rounded-[1.75rem] border-white/80 bg-[#f7faf8] p-0 shadow-[0_40px_120px_-44px_rgba(15,79,72,0.36)] sm:bottom-auto sm:top-[50%] sm:w-[min(36rem,calc(100vw-2rem))] sm:max-w-[36rem] sm:translate-y-[-50%]"
       >
         {/* Header: back, progress, title */}
@@ -444,6 +664,7 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
                     value={name}
                     onChange={(event) => setName(event.target.value)}
                     autoComplete="name"
+                    data-assistant="name"
                     placeholder={tBooking("fullNamePlaceholder")}
                     className="h-12 rounded-full ps-11 text-[15px]"
                   />
@@ -461,6 +682,7 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
                     inputMode="tel"
                     autoComplete="tel"
                     dir="ltr"
+                    data-assistant="phone"
                     placeholder={tBooking("phonePlaceholder")}
                     className="h-12 rounded-full ps-11 text-[15px] rtl:text-right"
                   />
@@ -482,7 +704,7 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
 
           {step === "details" ? (
             <div className="space-y-3">
-              <div className="rounded-[1.25rem] border border-[#dbe7e2] bg-white p-3 sm:p-4">
+              <div data-assistant="gender age_group" className="rounded-[1.25rem] border border-[#dbe7e2] bg-white p-3 sm:p-4">
                 <RecipientPicker
                   idPrefix="book-visit"
                   gender={details.gender}
@@ -498,6 +720,7 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
                   value={details.areaId}
                   onChange={(value) => setDetails((current) => ({ ...current, areaId: value }))}
                   withIcon
+                  data-assistant="area"
                   className="h-12 rounded-full ps-4 text-[15px]"
                 />
                 {showErrors && !details.areaId ? <FieldError>{tForm("areaRequired")}</FieldError> : null}
@@ -509,6 +732,7 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
                     value={details.address}
                     onChange={(event) => setDetails((current) => ({ ...current, address: event.target.value }))}
                     autoComplete="street-address"
+                    data-assistant="address"
                     placeholder={tForm("addressPlaceholder")}
                     className="h-12 rounded-full ps-11 text-[15px]"
                   />
@@ -524,6 +748,7 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
                   type="datetime-local"
                   value={details.scheduledFor}
                   min={getMinScheduleInputValue()}
+                  data-assistant="visit_time"
                   onChange={(event) => setDetails((current) => ({ ...current, scheduledFor: event.target.value }))}
                   className="h-12 rounded-full px-4 text-[15px]"
                 />
@@ -535,6 +760,7 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
                 value={details.notes}
                 onChange={(event) => setDetails((current) => ({ ...current, notes: event.target.value }))}
                 rows={2}
+                data-assistant="notes"
                 placeholder={tForm("notesPlaceholder")}
                 className="rounded-2xl text-[15px]"
               />
@@ -542,7 +768,7 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
           ) : null}
 
           {step === "id" ? (
-            <div className="space-y-3">
+            <div className="space-y-3" data-assistant="id_photo">
               <GuestVerificationStep
                 rules={idRules}
                 guestName={name.trim()}
@@ -591,6 +817,7 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
                 className="min-h-12 w-full rounded-full bg-[#104d49] text-[15px] font-semibold text-white hover:bg-[#0b3f3b]"
                 onClick={submitOrNext}
                 disabled={primaryDisabled}
+                data-assistant={sendsOrder ? "send" : "next"}
               >
                 {createMutation.isPending ? (
                   <>

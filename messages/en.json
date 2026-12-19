@@ -1819,6 +1819,9 @@
   },
   "voice": {
     "button": "Talk to us",
+    "bubble": "Need help? Talk to me",
+    "expand": "Show the conversation",
+    "collapse": "Hide the conversation",
     "open": "Open the voice assistant",
     "title": "Voice assistant",
     "close": "Close",

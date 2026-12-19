@@ -22,7 +22,13 @@ export const assistantApi = {
     (await publicApiClient.get<{ data: VoiceAssistantStatus }>("/assistant/status", { timeout: 8_000 })).data.data,
 
   /** Sends the access token when signed in (the order goes on the account), and works for guests too. */
-  startSession: async (body: { consent: true; page: string; language: "ar" | "en" }) =>
+  startSession: async (body: {
+    consent: true;
+    page: string;
+    language: "ar" | "en";
+    /** The page tools version this page understands (lib/voice/page-tools.ts): the assistant can work the screen. */
+    page_tools?: number;
+  }) =>
     (await apiClient.post<{ data: VoiceSessionTicket }>("/assistant/sessions", body, { timeout: 15_000 })).data.data,
 };
 
