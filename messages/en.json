@@ -1816,5 +1816,56 @@
     "openOrders": "Go to my orders",
     "alreadyClaimed": "This order is already on an account. Sign in with your phone number to see it.",
     "multipleAccounts": "More than one account uses this number. Sign in with your email and add the order there."
+  },
+  "voice": {
+    "button": "Talk to us",
+    "open": "Open the voice assistant",
+    "title": "Voice assistant",
+    "close": "Close",
+    "consent": {
+      "text": "Before we start: the voice assistant listens to you to help you fill in your order. We do not record your voice, and we keep the text of the conversation for 30 days only. Do you agree?",
+      "agree": "I agree",
+      "staff": "No, I want to talk to a person"
+    },
+    "connecting": "Connecting you…",
+    "hint": "Speak whenever you are ready, I am listening.",
+    "state": {
+      "listening": "Listening",
+      "thinking": "One moment…",
+      "speaking": "Speaking",
+      "muted": "Microphone off"
+    },
+    "who": {
+      "agent": "Assistant",
+      "me": "You"
+    },
+    "mute": "Turn mic off",
+    "unmute": "Turn mic on",
+    "hangUp": "End",
+    "tapForSound": "Tap here to hear the sound",
+    "again": "Talk again",
+    "ended": "The call ended. To carry on, talk again or finish the order on the site.",
+    "id": {
+      "title": "ID photo",
+      "help": "Take a photo of the side of your ID with your name, or your passport photo page. A family member can help.",
+      "take": "Take the ID photo",
+      "retake": "Take it again",
+      "uploading": "Uploading the photo…",
+      "done": "Photo received",
+      "failed": "We could not read the ID, or the name does not match. Try a clearer photo in good light."
+    },
+    "order": {
+      "sent": "Your order was sent",
+      "reference": "Order number: {reference}",
+      "track": "Track your order"
+    },
+    "errors": {
+      "GENERIC": "Something went wrong and we could not connect you. Try again shortly.",
+      "ASSISTANT_BUSY": "All lines are busy right now. Try again in a few minutes.",
+      "TOO_MANY_SESSIONS": "Too many tries from this device. Try again later.",
+      "ASSISTANT_UNAVAILABLE": "The voice assistant is not available right now.",
+      "MIC_DENIED": "Allow the site to use your microphone so we can hear you. Open the browser settings and allow the microphone.",
+      "MIC_MISSING": "We could not find a working microphone. Plug one in or close apps that are using it, then try again."
+    }
   }
 }

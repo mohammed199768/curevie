@@ -8,6 +8,7 @@ import {
 import { ReactNode, useEffect, useState } from "react";
 import { Toaster } from "sonner";
 import { InstallAppBanner } from "@/components/pwa/InstallAppBanner";
+import { VoiceAssistant } from "@/components/voice/VoiceAssistant";
 import { restoreSession } from "@/lib/session";
 
 interface AppProvidersProps {
@@ -46,6 +47,8 @@ export function AppProviders({ children }: AppProvidersProps) {
         <SessionBootstrap />
         {children}
         <InstallAppBanner />
+        {/* Shown only while GET /assistant/status reports the voice assistant available. */}
+        <VoiceAssistant />
         <Toaster richColors closeButton position="top-right" />
       </QueryClientProvider>
     </ThemeProvider>
