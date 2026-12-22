@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { CheckCircle2, CircleAlert, Clock3, Focus, Frame, Headset, Loader2, ScanLine, Sun, SunDim } from "lucide-react";
+import { Check, CheckCircle2, CircleAlert, Clock3, Focus, Frame, Headset, Loader2, ScanLine, Sun, SunDim, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { DocumentUploadField, type DocumentPickError } from "@/components/shared/DocumentUploadField";
 import {
@@ -59,6 +59,23 @@ function IdCardBackArt({ className }: { className?: string }) {
   );
 }
 
+/** Front of the ID card (the side with the holder's photo): shown only to say "not this side". */
+function IdCardFrontArt({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 160 100" className={className} style={{ direction: "ltr" }} aria-hidden="true" focusable="false">
+      <rect x="1" y="1" width="158" height="98" rx="10" fill="#ffffff" stroke="#e3d6d6" strokeWidth="2" />
+      <rect x="108" y="16" width="38" height="50" rx="5" fill="#f0e6e6" />
+      <circle cx="127" cy="33" r="8" fill="#d9c2c2" />
+      <path d="M113 62c2-10 8-15 14-15s12 5 14 15z" fill="#d9c2c2" />
+      <rect x="14" y="18" width="78" height="6" rx="3" fill="#eadede" />
+      <rect x="14" y="32" width="60" height="6" rx="3" fill="#eadede" />
+      <rect x="14" y="46" width="70" height="6" rx="3" fill="#eadede" />
+      <rect x="14" y="60" width="46" height="6" rx="3" fill="#eadede" />
+      <rect x="14" y="80" width="132" height="6" rx="3" fill="#f3eaea" />
+    </svg>
+  );
+}
+
 /** Passport photo page: the two machine-readable lines at the bottom are highlighted. */
 function PassportPageArt({ className }: { className?: string }) {
   return (
@@ -84,19 +101,32 @@ const PHOTO_TIPS = [
   { key: "sharp", icon: Focus },
 ] as const;
 
-/** What to photograph and how: back of the ID card (or the passport photo page), with four short tips. */
+/**
+ * What to photograph and how. One photo is wanted and people kept sending the wrong side, so the guide says it
+ * three ways: a heading, the back of the card marked "this side", and the front marked "not this side". The
+ * passport page is the alternative; then four short tips.
+ */
 function IdPhotoGuide() {
   const t = useTranslations("verification.idGuide");
   return (
     <div className="space-y-3 rounded-2xl bg-[#f1f5f4] p-3">
+      <p className="px-1 text-[15px] font-bold leading-6 text-[#12312d]">{t("heading")}</p>
       <div className="grid grid-cols-2 gap-2">
-        <figure className="rounded-xl bg-white p-2 text-center">
-          <IdCardBackArt className="mx-auto h-auto w-full max-w-[160px]" />
+        <figure className="relative rounded-xl bg-white p-2 text-center ring-2 ring-[#86ab62]">
+          <span className="absolute -top-2 start-2 inline-flex items-center gap-1 rounded-full bg-[#3f7d3a] px-2 py-0.5 text-[12px] font-bold text-white">
+            <Check className="h-3.5 w-3.5" strokeWidth={3} />
+            {t("thisSide")}
+          </span>
+          <IdCardBackArt className="mx-auto mt-1.5 h-auto w-full max-w-[160px]" />
           <figcaption className="mt-1.5 text-[13px] font-semibold leading-5 text-[#12312d]">{t("cardBack")}</figcaption>
         </figure>
-        <figure className="rounded-xl bg-white p-2 text-center">
-          <PassportPageArt className="mx-auto h-auto w-full max-w-[160px]" />
-          <figcaption className="mt-1.5 text-[13px] font-semibold leading-5 text-[#12312d]">{t("passport")}</figcaption>
+        <figure className="relative rounded-xl bg-white p-2 text-center opacity-80">
+          <span className="absolute -top-2 start-2 inline-flex items-center gap-1 rounded-full bg-[#b42318] px-2 py-0.5 text-[12px] font-bold text-white">
+            <X className="h-3.5 w-3.5" strokeWidth={3} />
+            {t("notThisSide")}
+          </span>
+          <IdCardFrontArt className="mx-auto mt-1.5 h-auto w-full max-w-[160px]" />
+          <figcaption className="mt-1.5 text-[13px] font-semibold leading-5 text-[#7a4a45]">{t("cardFront")}</figcaption>
         </figure>
       </div>
       <p className="flex items-start gap-2 px-1 text-[13.5px] leading-5 text-[#46625b]">
@@ -104,6 +134,10 @@ function IdPhotoGuide() {
         {/* The marks are wrapped in a left-to-right isolate so they read correctly in Arabic text. */}
         <span>{t("lines", { marks: "⁦<<<⁩" })}</span>
       </p>
+      <div className="flex items-center gap-3 rounded-xl bg-white p-2">
+        <PassportPageArt className="h-auto w-20 shrink-0" />
+        <p className="text-[13.5px] font-medium leading-5 text-[#12312d]">{t("passport")}</p>
+      </div>
       <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 px-1">
         {PHOTO_TIPS.map(({ key, icon: Icon }) => (
           <li key={key} className="flex items-center gap-1.5 text-[13px] leading-5 text-[#46625b]">
@@ -134,12 +168,15 @@ function IdCheckOutcome({ check, uploaded, audience }: { check: IdCheck | null; 
   if (check.status === "VERIFIED" || check.status === "APPROVED") {
     const name = [check.document?.given_names, check.document?.surname].filter(Boolean).join(" ");
     const expiry = check.document?.expiry_date;
+    // Which document the photo was, so the person knows the right side arrived.
+    const kind = check.document?.document_type;
     return (
       <div className="rounded-2xl bg-[#e5f5ea] px-4 py-3 text-[#1c6e3d]" role="status">
         <p className="flex items-center gap-2 text-[15px] font-bold">
           <CheckCircle2 className="h-5 w-5 shrink-0" />
           {t("check.verifiedTitle")}
         </p>
+        {kind === "ID_CARD" || kind === "PASSPORT" ? <p className="mt-1 text-[14px] leading-5">{t(`check.received.${kind}`)}</p> : null}
         {name || expiry ? (
           <dl className="mt-2 space-y-1 text-[14px] leading-5">
             {name ? (
@@ -290,7 +327,8 @@ function ContactAdminCard({
 }
 
 /**
- * The ID part of the identity step, shared by patients and guests: how to photograph the ID, the photo picker
+ * The ID part of the identity step, shared by patients and guests: one photo, the BACK of the ID card (the check
+ * reads the machine-readable lines, which are on the back) or the passport photo page. How to photograph it, the picker
  * (photos only), "Checking your ID…" while it uploads, the result of the automatic check and, when it failed,
  * "Take another photo" and "Contact the admin". The parent owns the upload and the stored result.
  */
@@ -339,8 +377,8 @@ export function IdDocumentCheck({
         fileName={fileName}
         busy={busy}
         busyLabel={t("id.checking")}
-        takePhotoLabel={failed ? t("check.retake") : undefined}
-        chooseFileLabel={uploaded ? t("check.chooseAnother") : undefined}
+        takePhotoLabel={failed ? t("check.retake") : t("idGuide.takeBack")}
+        chooseFileLabel={uploaded ? t("check.chooseAnother") : t("idGuide.chooseBack")}
         photoOnly
         error={error}
         onPick={onPick}

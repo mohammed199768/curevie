@@ -1670,7 +1670,7 @@
     },
     "id": {
       "title": "Proof of identity",
-      "description": "Take a photo of the back of your ID card, or of your passport photo page. We check it in seconds.",
+      "description": "One photo only: the back of your ID card (the side with lines of letters and numbers at the bottom), or your passport photo page. We check it in seconds.",
       "done": "We received your ID",
       "doneDescription": "Thank you. Your ID is saved on your account and we won't ask for it again.",
       "doneDescriptionGuest": "Thank you. Your ID was received for this order.",
@@ -1714,8 +1714,14 @@
       "ID_CHECK_FAILED": "We couldn't confirm your ID. Take another photo or contact our team."
     },
     "idGuide": {
-      "cardBack": "Back of the ID card",
-      "passport": "or the passport photo page",
+      "cardBack": "Back of the card: lines of letters and numbers",
+      "chooseBack": "Choose a photo of the back",
+      "takeBack": "Photograph the back of the card",
+      "cardFront": "Front of the card: your photo is on it",
+      "notThisSide": "Not this",
+      "thisSide": "This side",
+      "heading": "One photo is needed: the back of your ID card",
+      "passport": "A passport instead of an ID card? Photograph its photo page.",
       "lines": "The lines at the bottom (letters, numbers and {marks}) must be clear.",
       "tips": {
         "frame": "Whole card in the photo",
@@ -1726,19 +1732,23 @@
     },
     "check": {
       "verifiedTitle": "Your ID is confirmed",
+      "received": {
+        "ID_CARD": "We received the back of your ID card.",
+        "PASSPORT": "We received your passport photo page."
+      },
       "nameLabel": "Name:",
       "expiryLabel": "Expires on:",
       "uncheckedTitle": "We received your ID",
       "uncheckedText": "Our team will review it. You can continue.",
       "failedTitle": "We couldn't confirm your ID",
       "failedGeneric": "We couldn't read the document. Please take a clearer photo.",
-      "failedNext": "Take another photo, or contact our team.",
+      "failedNext": "Photograph the back of the card again, or contact our team.",
       "profileHint": "Check your details in your profile.",
       "profileLink": "Open my profile",
-      "retake": "Take another photo",
+      "retake": "Photograph the back again",
       "chooseAnother": "Choose another photo",
       "reasons": {
-        "NOT_AN_ID": "We couldn't read the lines. Photograph the back of the ID card or the passport photo page clearly.",
+        "NOT_AN_ID": "We found no lines in the photo. You probably photographed the front of the card (the side with your photo). Turn the card over and photograph the back; if that was the back, move closer so the lines are clear.",
         "INVALID_DOCUMENT": "We couldn't confirm the document numbers. Please take a clearer photo.",
         "EXPIRED": "This document has expired. Please use a valid ID or passport.",
         "BIRTH_DATE_MISMATCH": "The birth date on the ID does not match your account details.",
@@ -1777,7 +1787,7 @@
     "phoneHint": "Send the code and enter it here.",
     "detailsTitle": "Who is it for, and where?",
     "detailsHint": "We need these to send the right specialist to the right address.",
-    "idTitle": "Your ID",
+    "idTitle": "Back of your ID",
     "idHint": "We check an ID before sending anyone, then your request is sent.",
     "doneHint": "Pay now with CliQ, or later from your tracking link.",
     "selected": "Visit",
@@ -1849,13 +1859,13 @@
     "again": "Talk again",
     "ended": "The call ended. To carry on, talk again or finish the order on the site.",
     "id": {
-      "title": "ID photo",
-      "help": "Take a photo of the side of your ID with your name, or your passport photo page. A family member can help.",
-      "take": "Take the ID photo",
+      "title": "Photo of the back of your ID",
+      "help": "Photograph the back of your ID card (the side with lines of letters and numbers at the bottom), not the front with your photo. Or your passport photo page. A family member can help.",
+      "take": "Photograph the back of the ID",
       "retake": "Take it again",
       "uploading": "Uploading the photo…",
       "done": "Photo received",
-      "failed": "We could not read the ID, or the name does not match. Try a clearer photo in good light."
+      "failed": "We could not read the ID, or the name does not match. Make sure it is the back of the card, and try a clearer photo in good light."
     },
     "order": {
       "sent": "Your order was sent",
