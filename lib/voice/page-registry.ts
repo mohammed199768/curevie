@@ -49,6 +49,8 @@ export interface AssistantResult {
 }
 
 export interface AssistantPart {
+  /** Parts with a higher number are asked first (the form on the current page before the site-wide popup). */
+  priority?: number;
   /** What this part shows now; null when it is not on screen. */
   snapshot: () => AssistantPartSnapshot | null;
   /** undefined: the field is not this part's. */
@@ -95,7 +97,8 @@ export function readAssistantForm(): AssistantPartSnapshot | null {
 }
 
 function firstAnswer(run: (part: AssistantPart) => AssistantResult | undefined, missing: string): AssistantResult {
-  for (const part of parts.values()) {
+  const ordered = Array.from(parts.values()).sort((a, b) => (b.current.priority || 0) - (a.current.priority || 0));
+  for (const part of ordered) {
     const result = run(part.current);
     if (result) return result;
   }

@@ -3,8 +3,8 @@
 /**
  * The voice assistant on the patient site (R-013): a small avatar in the corner, the consent step, then a call with
  * the voice worker over LiveKit. During the call a slim bar shows the avatar (listening, thinking, speaking), the
- * last words said, and mute and hang-up; tapping it opens the whole conversation. The bar moves to the top of the
- * screen while the booking popup is open, so the assistant can fill the form in front of the visitor.
+ * last words said, and mute and hang-up; tapping it opens the whole conversation. The bar is at the top of the
+ * screen, so it never covers the form the assistant fills in front of the visitor or the buttons at its bottom.
  *
  * The worker talks to this page through LiveKit RPC; only calls from the room's agent are accepted:
  * - curevie.page {op, …}                   → the page tools (lib/voice/page-tools.ts): read the screen, open a
@@ -93,7 +93,6 @@ export function VoiceAssistant() {
   const signedIn = useAuthStore((state) => state.isAuthenticated);
   const status = useVoiceAssistantStatus();
   const router = useRouter();
-  const bookVisitOpen = useBookingStore((state) => state.bookVisitOpen);
 
   const [phase, setPhase] = useState<Phase>("closed");
   const [error, setError] = useState<string>("GENERIC");
@@ -140,11 +139,6 @@ export function VoiceAssistant() {
       delete target.__curevieVoice;
     };
   }, []);
-
-  // The steps only this panel can show (orders taken by voice) open the conversation by themselves.
-  useEffect(() => {
-    if (idStep || order) setExpanded(true);
-  }, [idStep, order]);
 
   // The booking popup keeps the top strip free for the call bar while a call is live (globals.css).
   const callOn = phase === "live";
@@ -468,9 +462,9 @@ export function VoiceAssistant() {
           className={cn(
             // Above the booking popup and its dimmed backdrop (ui/dialog.tsx: z-200 and z-210).
             "fixed z-[220] flex overflow-hidden rounded-2xl border bg-background/95 shadow-2xl backdrop-blur",
-            bookVisitOpen
-              ? "inset-x-2 top-[calc(env(safe-area-inset-top)+0.5rem)] mx-auto max-w-md flex-col"
-              : cn("w-[calc(100vw-2rem)] max-w-sm flex-col-reverse", corner),
+            // Always at the top during a call: the buttons a caller is told to tap (next, send) sit at the bottom of
+            // the booking popup and of the order page, and the bar must never cover them.
+            "inset-x-2 top-[calc(env(safe-area-inset-top)+0.5rem)] mx-auto max-w-md flex-col",
           )}
         >
           <div className="flex items-center gap-2 px-3 py-2">
@@ -485,7 +479,7 @@ export function VoiceAssistant() {
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground" role="status">
                   {statusLine}
-                  <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", expanded !== bookVisitOpen ? "" : "rotate-180")} aria-hidden />
+                  <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", expanded && "rotate-180")} aria-hidden />
                 </span>
                 <span className="line-clamp-2 text-sm leading-5">{lastCaption?.text || t("hint")}</span>
               </span>
@@ -519,11 +513,17 @@ export function VoiceAssistant() {
               </button>
             </div>
           )}
-          {expanded && (
-            <div className={cn("max-h-[45vh] overflow-y-auto px-3 py-3 text-base leading-relaxed", bookVisitOpen ? "border-t" : "border-b")}>
-              {conversation}
+          {/* The steps only this panel can show (orders taken by voice) are always in view, never under the
+              conversation: a caller told to "tap the button on your screen" must see the button. */}
+          {(idCard || orderCard) && (
+            <div className="max-h-[50vh] overflow-y-auto px-3 pb-3 text-base leading-relaxed [&>div]:mt-1">
               {idCard}
               {orderCard}
+            </div>
+          )}
+          {expanded && (
+            <div className="max-h-[38vh] overflow-y-auto border-t px-3 py-3 text-base leading-relaxed">
+              {conversation}
             </div>
           )}
         </section>

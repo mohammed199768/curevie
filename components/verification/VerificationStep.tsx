@@ -314,6 +314,7 @@ export function PatientVerificationStep({ className }: { className?: string }) {
     onSuccess: (result) => {
       setUploadError(null);
       const idCheck = result.id_check ?? null;
+      emitAssistantEvent(isIdCheckAccepted(idCheck) ? "id_accepted" : "id_failed");
       patchStatus({
         id_document_uploaded: true,
         id_document_uploaded_at: result.uploaded_at,

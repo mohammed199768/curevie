@@ -6,7 +6,7 @@
  * only through the registry (page-registry.ts); nothing here presses a button that sends an order.
  *
  * Requests: {op:"read"} · {op:"open", page} · {op:"pick", entry} · {op:"fill", fields} · {op:"press", button} ·
- * {op:"point", target}. Answer: {ok, screen, …}. Version 1 of the contract (sent as page_tools at session start).
+ * {op:"point", target}. Answer: {ok, screen, …}. The contract's version is PAGE_TOOLS_VERSION below.
  */
 
 import {
@@ -19,8 +19,12 @@ import {
   type AssistantResult,
 } from "@/lib/voice/page-registry";
 
-/** The contract version this page understands (POST /assistant/sessions page_tools). */
-export const PAGE_TOOLS_VERSION = 1;
+/**
+ * The contract version this page understands (POST /assistant/sessions page_tools).
+ * 1: the guest booking popup. 2: also the signed-in order page (/requests/new), so signed-in patients get the
+ * on-screen mode too.
+ */
+export const PAGE_TOOLS_VERSION = 2;
 
 /** Page keys the assistant may open, and where they are (under /<locale>). */
 const PAGES: Record<string, string> = {
@@ -37,6 +41,10 @@ const PAGES: Record<string, string> = {
   track_order: "/track",
   login: "/login",
   register: "/register",
+  // Signed-in patients (the pages redirect to the login page otherwise).
+  my_orders: "/requests",
+  my_reports: "/reports",
+  my_profile: "/profile",
 };
 
 export interface PageToolsHost {
@@ -101,6 +109,8 @@ export async function runPageTool(host: PageToolsHost, request: Record<string, u
     answer = await open(host, request.page);
   } else if (op === "pick") {
     answer = { ...pickAssistantEntry(request.entry) };
+    // The booking popup opens at once; a signed-in patient's order page has to load first.
+    for (let i = 0; answer.ok && i < 50 && !readAssistantForm(); i += 1) await wait(100);
     await wait(250);
   } else if (op === "fill") {
     const fields = request.fields && typeof request.fields === "object" ? (request.fields as Record<string, unknown>) : {};

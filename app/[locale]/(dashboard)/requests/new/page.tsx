@@ -75,10 +75,17 @@ import {
   scheduleInputToIso,
   SERVICE_KINDS,
 } from "@/lib/order-items";
-import { recipientAgeGroupFromBirthDate, recipientGenderFromProfile } from "@/lib/order-recipient";
+import { isRecipientAgeGroup, isRecipientGender, recipientAgeGroupFromBirthDate, recipientGenderFromProfile } from "@/lib/order-recipient";
 import { getCaseReference, isolateLtr } from "@/lib/order-stage";
 import { useAuthStore } from "@/lib/stores/auth.store";
 import { cn, formatDateWithWeekday, formatTimeOnly } from "@/lib/utils";
+import {
+  emitAssistantEvent,
+  useAssistantPart,
+  type AssistantAction,
+  type AssistantField,
+  type AssistantPartSnapshot,
+} from "@/lib/voice/page-registry";
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 type KindFilter = "ALL" | ServiceKind;
@@ -106,6 +113,8 @@ function createVisitSchema(t: Translate, tRecipient: Translate, addressRequired:
 }
 
 type VisitValues = z.infer<ReturnType<typeof createVisitSchema>>;
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function NewRequestPage() {
   if (!BOOKINGS_ENABLED) {
@@ -374,11 +383,13 @@ function NewOrderPage() {
       });
     },
     onSuccess: async (view) => {
+      emitAssistantEvent("order_sent", { reference: getCaseReference(view.case) });
       setCreatedView(view);
       window.scrollTo({ top: 0 });
       await queryClient.invalidateQueries({ queryKey: ["cases"] });
     },
     onError: (error) => {
+      emitAssistantEvent("order_error");
       // The account still has to prove identity (ID / phone): show that step instead of a generic error.
       if (getVerificationRequired(error)) {
         toast.error(getVerificationErrorMessage(error, tVerify));
@@ -456,6 +467,135 @@ function NewOrderPage() {
   // Guard against landing on a later step without items (e.g. after a refresh).
   const effectiveStep: Step = step > 1 && !orderableRows.length && catalogsReady && !reorderQuery.isLoading ? 1 : step;
   const currentKey: StepKey = stepKeys[effectiveStep - 1] || "what";
+
+  // ---- The voice assistant (lib/voice/page-registry.ts): during a call it adds the visit the patient chose, types
+  // what they say into this form and moves between its steps, through the same state their own taps use. It can
+  // never press the button that sends the order. Asked before the site-wide booking popup (priority).
+  const areaLabel = (id: string) => getAreaLabel((areasQuery.data || []).find((item) => item.id === id), locale);
+  const fieldError = (name: keyof VisitValues) => form.getFieldState(name).error?.message || null;
+  const onDetails = currentKey === "where";
+  const savedNote = onDetails ? {} : { note: "Saved. It shows on the details step: press next." };
+
+  useAssistantPart("order", {
+    priority: 10,
+    pick: (value) => {
+      if (createdView) return { ok: false, error: "This order was already sent." };
+      const raw = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+      if (typeof raw.id !== "string" || !UUID_PATTERN.test(raw.id) || (raw.type !== "service" && raw.type !== "package")) {
+        return { ok: false, error: "Not a visit." };
+      }
+      const ref: CaseItemRef = { type: raw.type === "package" ? "PACKAGE" : "SERVICE", id: raw.id };
+      const key = orderItemKey(ref);
+      const name = typeof raw.name === "string" ? raw.name.slice(0, 200) : "";
+      if (selectedKeys.has(key)) return { ok: true, value: name, note: "It is already in the order." };
+      if (limitReached) return { ok: false, error: t("maxItems", { max: MAX_CASE_ITEMS }) };
+      if (name) setFallbackNames((current) => ({ ...current, [key]: name }));
+      setSelected((current) => [...current, ref]);
+      return { ok: true, value: name };
+    },
+    fill: (field, value) => {
+      if (field === "name" || field === "phone") {
+        return { ok: false, error: "They are signed in: the name and phone of their account are used." };
+      }
+      if (!["gender", "age_group", "area", "address", "visit_time", "notes"].includes(field)) return undefined;
+      if (createdView) return { ok: false, error: "This order was already sent." };
+      const text = typeof value === "string" ? value.trim() : "";
+      if (field === "gender") {
+        if (!isRecipientGender(text)) return { ok: false, error: "MALE or FEMALE." };
+        form.setValue("recipient_gender", text, { shouldValidate: true });
+        return { ok: true, value: tRecipient(`gender.${text}`), ...savedNote };
+      }
+      if (field === "age_group") {
+        if (!isRecipientAgeGroup(text)) return { ok: false, error: "ADULT or CHILD." };
+        form.setValue("recipient_age_group", text, { shouldValidate: true });
+        return { ok: true, value: tRecipient(`ageShort.${text}`), ...savedNote };
+      }
+      if (field === "area") {
+        const id = value && typeof value === "object" ? (value as { id?: unknown }).id : null;
+        if (typeof id !== "string" || !(areasQuery.data || []).some((item) => item.id === id)) {
+          return { ok: false, error: t("areaRequired") };
+        }
+        form.setValue("area_id", id, { shouldValidate: true });
+        return { ok: true, value: areaLabel(id), ...savedNote };
+      }
+      if (field === "address") {
+        form.setValue("address", text.slice(0, 500), { shouldValidate: true });
+        return text.length >= 3 ? { ok: true, value: text, ...savedNote } : { ok: false, value: text, error: t("addressRequired") };
+      }
+      if (field === "visit_time") {
+        if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(text)) return { ok: false, error: "Use the form 2026-12-20T10:30." };
+        if (!isFutureScheduleInput(text)) return { ok: false, value: text, error: t("scheduledInPast") };
+        setScheduleMode("pick");
+        form.setValue("scheduled_for", text, { shouldValidate: true });
+        form.clearErrors("scheduled_for");
+        return { ok: true, value: text.replace("T", " "), ...savedNote };
+      }
+      form.setValue("notes", text.slice(0, 2000), { shouldValidate: true });
+      return { ok: true, value: text, ...savedNote };
+    },
+    press: (action) => {
+      if (createdView) return action === "next" || action === "back" ? { ok: false, error: "This order was already sent." } : undefined;
+      if (action === "send") return { ok: false, error: "Only the patient sends the order." };
+      if (action === "back") {
+        if (effectiveStep <= 1) return { ok: false, error: "This is the first step." };
+        goToStep(effectiveStep - 1);
+        return { ok: true };
+      }
+      if (action !== "next") return undefined;
+      if (currentKey === "what") {
+        if (!orderableRows.length) return { ok: false, error: tFlow("emptyCart") };
+        continueFromItems();
+        return { ok: true };
+      }
+      if (currentKey === "where") {
+        void continueFromVisit();
+        return { ok: true, note: "If a field shows an error, the form stays on this step: read the screen." };
+      }
+      if (currentKey === "verify") {
+        if (verificationMissing || !verificationQuery.data) {
+          return { ok: false, error: "The account is not verified yet: the phone code and the ID photo on this screen come first." };
+        }
+        continueFromVerification();
+        return { ok: true };
+      }
+      return { ok: false, error: "The button here sends the order: only the patient presses it." };
+    },
+    snapshot: (): AssistantPartSnapshot => {
+      if (createdView) {
+        return { form: "order", title: tFlow("successTitle"), step: "done", info: { order_reference: getCaseReference(createdView.case) } };
+      }
+      const values = form.getValues();
+      const fields: AssistantField[] = onDetails
+        ? [
+            { id: "gender", label: tRecipient("genderLabel"), value: values.recipient_gender || "", required: true, error: fieldError("recipient_gender"), options: [{ value: "MALE", label: tRecipient("gender.MALE") }, { value: "FEMALE", label: tRecipient("gender.FEMALE") }] },
+            { id: "age_group", label: tRecipient("ageLabel"), value: values.recipient_age_group || "", required: true, error: fieldError("recipient_age_group"), options: [{ value: "ADULT", label: tRecipient("ageShort.ADULT") }, { value: "CHILD", label: tRecipient("ageShort.CHILD") }] },
+            { id: "area", label: tOrders("area.label"), value: values.area_id ? areaLabel(values.area_id) : "", required: true, error: fieldError("area_id") },
+            { id: "address", label: t("address"), value: values.address || "", required: addressRequired, error: fieldError("address") },
+            { id: "visit_time", label: tFlow("whenTitle"), value: scheduleMode === "pick" ? (values.scheduled_for || "").replace("T", " ") : "", error: fieldError("scheduled_for") },
+            { id: "notes", label: t("notes"), value: values.notes || "" },
+          ]
+        : [];
+      const actions: AssistantAction[] = [
+        currentKey === "review"
+          ? { id: "send", label: t("submit"), commit: true, disabled: createMutation.isPending || !orderableRows.length }
+          : { id: "next", label: tFlow("continue"), disabled: currentKey === "what" ? !orderableRows.length : currentKey === "verify" ? verificationMissing : false },
+        ...(effectiveStep > 1 ? [{ id: "back", label: tFlow("back") }] : []),
+      ];
+      return {
+        form: "order",
+        title: tFlow(`stepTitles.${currentKey}`),
+        step: currentKey,
+        info: {
+          visits: orderableRows.map((row) => row.name).join("، ") || null,
+          total: orderableRows.length ? payableEstimate : null,
+          // The patient's account still has to confirm its phone or add its ID photo (the "verify" step on this page).
+          account_verified: verificationQuery.data ? !verificationMissing : null,
+        },
+        fields,
+        actions,
+      };
+    },
+  });
 
   if (createdView) {
     return <OrderSuccess view={createdView} locale={locale} />;
@@ -654,7 +794,7 @@ function NewOrderPage() {
               <form className="space-y-5" onSubmit={(event) => event.preventDefault()}>
                 <h2 className="px-1 text-[24px] font-bold text-foreground">{tFlow("stepTitles.where")}</h2>
 
-                <div ref={recipientCardRef} className="scroll-mt-24">
+                <div ref={recipientCardRef} data-assistant="gender age_group" className="scroll-mt-24">
                   <AppCard className="p-4 sm:p-5">
                     <RecipientPicker
                       idPrefix="order"
@@ -674,7 +814,7 @@ function NewOrderPage() {
                     control={form.control}
                     name="area_id"
                     render={({ field, fieldState }) => (
-                      <FormItem className="space-y-2">
+                      <FormItem className="space-y-2" data-assistant="area">
                         <FormControl>
                           <AreaPicker value={field.value} onChange={field.onChange} invalid={Boolean(fieldState.error)} />
                         </FormControl>
@@ -693,6 +833,7 @@ function NewOrderPage() {
                         <FormControl>
                           <textarea
                             id="visit-address"
+                            data-assistant="address"
                             {...field}
                             rows={2}
                             placeholder={t("addressPlaceholder")}
@@ -712,7 +853,7 @@ function NewOrderPage() {
                     control={form.control}
                     name="scheduled_for"
                     render={({ field, fieldState }) => (
-                      <FormItem className="space-y-2">
+                      <FormItem className="space-y-2" data-assistant="visit_time">
                         <SchedulePicker
                           mode={scheduleMode}
                           onModeChange={(mode) => {
@@ -745,6 +886,7 @@ function NewOrderPage() {
                         <FormControl>
                           <textarea
                             id="visit-notes"
+                            data-assistant="notes"
                             {...field}
                             rows={3}
                             placeholder={t("notesPlaceholder")}
@@ -761,7 +903,7 @@ function NewOrderPage() {
           ) : null}
 
           {currentKey === "verify" ? (
-            <section className="space-y-4">
+            <section className="space-y-4" data-assistant="id_photo">
               <div className="px-1">
                 <h2 className="text-[24px] font-bold text-foreground">{tFlow("stepTitles.verify")}</h2>
                 <p className="mt-1.5 text-[15px] leading-6 text-muted-foreground">{tVerify("stepDescription")}</p>
@@ -922,16 +1064,17 @@ function NewOrderPage() {
                 </p>
               </div>
               {currentKey === "what" ? (
-                <button type="button" onClick={continueFromItems} disabled={!orderableRows.length} className={cn(appButton.primary, "min-w-[8.5rem]")}>
+                <button type="button" data-assistant="next" onClick={continueFromItems} disabled={!orderableRows.length} className={cn(appButton.primary, "min-w-[8.5rem]")}>
                   {tFlow("continue")}
                 </button>
               ) : currentKey === "where" ? (
-                <button type="button" onClick={() => void continueFromVisit()} className={cn(appButton.primary, "min-w-[8.5rem]")}>
+                <button type="button" data-assistant="next" onClick={() => void continueFromVisit()} className={cn(appButton.primary, "min-w-[8.5rem]")}>
                   {tFlow("continue")}
                 </button>
               ) : currentKey === "verify" ? (
                 <button
                   type="button"
+                  data-assistant="next"
                   onClick={continueFromVerification}
                   disabled={verificationMissing || !verificationQuery.data}
                   className={cn(appButton.primary, "min-w-[8.5rem]")}
@@ -941,6 +1084,7 @@ function NewOrderPage() {
               ) : (
                 <button
                   type="button"
+                  data-assistant="send"
                   onClick={() => void form.handleSubmit(handleSubmit, handleInvalid)()}
                   disabled={createMutation.isPending || !orderableRows.length}
                   className={cn(appButton.primary, "min-w-[9.5rem]")}
