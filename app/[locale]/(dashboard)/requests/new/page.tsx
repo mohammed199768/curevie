@@ -25,6 +25,8 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useForm, type FieldErrors } from "react-hook-form";
+import type { MapPoint } from "@/components/location/LocationMap";
+import { ShareLocation } from "@/components/location/ShareLocation";
 import { toast } from "sonner";
 import { z } from "zod";
 import { AppCard, ForwardChevron, Illustration, Shimmer, appButton } from "@/components/app/ui";
@@ -158,6 +160,8 @@ function NewOrderPage() {
   const [kindFilter, setKindFilter] = useState<KindFilter>(isServiceKind(initialKind) ? initialKind : "ALL");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<CaseItemRef[]>([]);
+  /* The point the patient shared for this visit (optional). */
+  const [sharedPoint, setSharedPoint] = useState<MapPoint | null>(null);
   const [fallbackNames, setFallbackNames] = useState<Record<string, string>>({});
   const [scheduleMode, setScheduleMode] = useState<ScheduleMode>("asap");
   const [createdView, setCreatedView] = useState<CaseView | null>(null);
@@ -375,6 +379,7 @@ function NewOrderPage() {
       return casesApi.create({
         area_id: values.area_id,
         ...(address ? { address } : {}),
+        ...(sharedPoint ? { lat: sharedPoint.lat, lng: sharedPoint.lng } : {}),
         ...(scheduledFor ? { scheduled_for: scheduledFor } : {}),
         ...(notes ? { notes } : {}),
         items: orderableRows.map((row) => row.ref),
@@ -845,6 +850,7 @@ function NewOrderPage() {
                       </FormItem>
                     )}
                   />
+                  <ShareLocation value={sharedPoint} onChange={setSharedPoint} />
                 </AppCard>
 
                 <AppCard className="space-y-3 p-4 sm:p-5">

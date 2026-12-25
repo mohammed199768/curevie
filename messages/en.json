@@ -1880,5 +1880,20 @@
       "MIC_DENIED": "Allow the site to use your microphone so we can hear you. Open the browser settings and allow the microphone.",
       "MIC_MISSING": "We could not find a working microphone. Plug one in or close apps that are using it, then try again."
     }
+  },
+  "shareLocation": {
+    "share": "Share my current location",
+    "locating": "Finding your location...",
+    "shared": "Your location is set",
+    "pickOnMap": "Pick on the map",
+    "adjustOnMap": "Adjust on the map",
+    "hideMap": "Hide the map",
+    "remove": "Remove",
+    "pinLabel": "Your location",
+    "hint": "Optional: sharing your location helps the care provider reach you faster.",
+    "mapHintMove": "Drag the pin or tap the map to adjust the location.",
+    "mapHintEmpty": "Tap the map to drop the pin on your location.",
+    "denied": "Location access was not allowed. You can drop the pin on the map by hand.",
+    "unavailable": "Your location could not be found right now. You can drop the pin on the map by hand."
   }
 }

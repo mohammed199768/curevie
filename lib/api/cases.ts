@@ -299,6 +299,9 @@ export interface CaseItemRef {
 export interface CreateCasePayload {
   area_id: string;
   address?: string;
+  /** The point the visitor shared (device location or a pin on the map). Optional; both or neither. */
+  lat?: number;
+  lng?: number;
   scheduled_for?: string;
   notes?: string;
   items: CaseItemRef[];

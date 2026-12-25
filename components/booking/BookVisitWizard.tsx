@@ -39,6 +39,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import type { MapPoint } from "@/components/location/LocationMap";
+import { ShareLocation } from "@/components/location/ShareLocation";
 import { Textarea } from "@/components/ui/textarea";
 import { onRequestCreated } from "@/lib/analytics";
 import { getAreaLabel } from "@/lib/api/areas";
@@ -164,6 +166,8 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
   const [phone, setPhone] = useState("");
   const [details, setDetails] = useState<Details>(EMPTY_DETAILS);
   const [showErrors, setShowErrors] = useState(false);
+  /* The point the visitor shared for this visit (optional). */
+  const [sharedPoint, setSharedPoint] = useState<MapPoint | null>(null);
   const [verification, setVerification] = useState<GuestVerificationValue>(EMPTY_GUEST_VERIFICATION);
   // Set when the server asks for a check the settings did not announce (settings not loaded yet).
   const [requiredByServer, setRequiredByServer] = useState<VerificationRules | null>(null);
@@ -258,6 +262,7 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
         guest_phone: trimmedPhone,
         area_id: details.areaId,
         address: details.address.trim(),
+        ...(sharedPoint ? { lat: sharedPoint.lat, lng: sharedPoint.lng } : {}),
         ...(scheduledFor ? { scheduled_for: scheduledFor } : {}),
         ...(details.notes.trim() ? { notes: details.notes.trim() } : {}),
         items: [toCatalogItemRef(entry)],
@@ -275,6 +280,7 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
       // A phone code and an ID upload each serve one order.
       setVerification(EMPTY_GUEST_VERIFICATION);
       setDetails(EMPTY_DETAILS);
+      setSharedPoint(null);
       setStep("done");
       if (entry && slug) {
         onRequestCreated({ service_slug: slug, service_kind: getPublicCatalogEntryAnalyticsKind(entry), locale });
@@ -739,6 +745,7 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
                 </span>
                 {showErrors && details.address.trim().length < 3 ? <FieldError>{tForm("addressRequired")}</FieldError> : null}
               </div>
+              <ShareLocation value={sharedPoint} onChange={setSharedPoint} />
               <label className="block">
                 <span className="mb-1.5 flex items-center gap-2 text-[13.5px] font-medium text-[#304a43]">
                   <CalendarClock className="h-4 w-4 text-[#9c9fa2]" />
