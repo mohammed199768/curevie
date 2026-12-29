@@ -1,7 +1,9 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
-  darkMode: ["class"],
+  // Dark styles apply under ".dark", except inside a [data-light-surface] block: the order dialogs and the ID card
+  // are drawn on white in every theme, so nothing in them may switch to light-on-light dark colours.
+  darkMode: ["variant", "&:is(.dark *):not(:is([data-light-surface], [data-light-surface] *))"],
   content: [
     "./app/**/*.{ts,tsx}",
     "./components/**/*.{ts,tsx}",

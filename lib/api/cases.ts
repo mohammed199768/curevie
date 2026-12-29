@@ -1,5 +1,6 @@
 import { apiClient, publicApiClient } from "./client";
 import type { MoneyValue } from "./types";
+import type { IdCheck, IdCheckHelpResult } from "./verification";
 
 // ---------------------------------------------------------------------------- statuses
 
@@ -256,6 +257,17 @@ export interface TrackingView {
     type: AppointmentType;
   }>;
   invoice: { final_amount: MoneyValue; payment_status: PaymentStatus } | null;
+  /** The ID photo of a guest order: it is sent from this page after ordering. Absent on older servers. */
+  identity?: TrackingIdentity | null;
+}
+
+/** What the tracking page knows about the order's ID photo (never the photo or the names on it). */
+export interface TrackingIdentity {
+  id_required: boolean;
+  id_uploaded: boolean;
+  /** Sent and not refused by the automatic check. */
+  id_accepted: boolean;
+  id_check: IdCheck | null;
 }
 
 export interface CaseInvoicePayment {
@@ -310,7 +322,8 @@ export interface CreateCasePayload {
 }
 
 export interface CreateGuestCasePayload extends CreateCasePayload {
-  address: string;
+  /** The typed address; may be left out when a point on the map (lat, lng) is sent instead. */
+  address?: string;
   guest_name: string;
   guest_phone: string;
   /** From POST /verification/id-document (guest upload); needed when the ID is required. */
@@ -451,6 +464,29 @@ export const casesApi = {
   track: async (token: string) =>
     (await publicApiClient.get<{ data: TrackingView }>(`/cases/track/${encodeURIComponent(token)}`, { timeout: 15_000 }))
       .data.data,
+
+  /** Guest: the ID photo for an order that already exists, sent from the tracking page. */
+  uploadTrackedIdDocument: async (token: string, file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return (
+      await publicApiClient.post<{ data: TrackingIdentity }>(
+        `/cases/track/${encodeURIComponent(token)}/id-document`,
+        formData,
+        { headers: { "Content-Type": "multipart/form-data" }, timeout: 60_000 },
+      )
+    ).data.data;
+  },
+
+  /** Guest: "contact the admin" after the automatic check refused the photo sent from the tracking page. */
+  requestTrackedIdHelp: async (token: string, note?: string) =>
+    (
+      await publicApiClient.post<{ data: IdCheckHelpResult }>(
+        `/cases/track/${encodeURIComponent(token)}/id-check/contact`,
+        note ? { note } : {},
+        { timeout: 20_000 },
+      )
+    ).data.data,
 
   claim: async (trackingToken: string) =>
     (await apiClient.post<{ data: CaseView }>("/cases/claim", { tracking_token: trackingToken })).data.data,

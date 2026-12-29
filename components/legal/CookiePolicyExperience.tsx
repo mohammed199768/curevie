@@ -69,7 +69,7 @@ export function CookiePolicyExperience() {
         <>
           <p>
             {isAr
-              ? "تستخدم كيوري ملفات تعريف الارتباط من أجل: إبقائك مسجّلاً دخولك بأمان خلال جلستك؛ وتذكّر تفضيلات اللغة والعرض؛ وفهم كيفية استخدام الزوار لصفحاتنا العامة (بالموافقة)؛ وقياس فعالية حملاتنا الإعلانية على منصات مثل Meta (بالموافقة)."
+              ? "تستخدم كيورفي ملفات تعريف الارتباط من أجل: إبقائك مسجّلاً دخولك بأمان خلال جلستك؛ وتذكّر تفضيلات اللغة والعرض؛ وفهم كيفية استخدام الزوار لصفحاتنا العامة (بالموافقة)؛ وقياس فعالية حملاتنا الإعلانية على منصات مثل Meta (بالموافقة)."
               : "Curevie uses cookies to: keep you securely logged in during your session; remember your language and display preferences; understand how visitors use our public pages (with consent); and measure the effectiveness of our advertising campaigns on platforms like Meta (with consent)."}
           </p>
         </>

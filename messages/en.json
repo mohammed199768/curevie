@@ -730,7 +730,7 @@
     "availabilityLabel": "Hours",
     "availabilityValue": "Daily, 8:00 AM – 10:00 PM",
     "responseLabel": "How to reach us",
-    "responseValue": "Email us or message us on Instagram",
+    "responseValue": "Call us or message us on WhatsApp: 0792499199, or reach us by email or Instagram",
     "trustPoint1": "Certified doctors, nurses, and technicians sent to your door.",
     "trustPoint2": "Every step tracked and confirmed.",
     "trustPoint3": "Full digital report after every completed visit.",
@@ -866,7 +866,7 @@
     "workspace": {
       "eyebrow": "Contact us",
       "title": "Send us a message directly.",
-      "copy": "Use the form for detailed questions, or contact us by email or Instagram."
+      "copy": "Use the form for detailed questions, or contact us by phone, WhatsApp, email or Instagram."
     },
     "form": {
       "title": "Send us a message",
@@ -894,6 +894,14 @@
       "submitting": "Sending..."
     },
     "channels": {
+      "phone": {
+        "label": "Call us",
+        "value": "0792499199"
+      },
+      "whatsapp": {
+        "label": "WhatsApp",
+        "value": "0792499199"
+      },
       "email": {
         "label": "Clinical Support",
         "value": "SUPPORT@curevie.net"
@@ -1233,8 +1241,15 @@
     "guest": {
       "successTitle": "Your order was placed",
       "successDescription": "We'll call you to confirm the visit. Use the link below to follow your order.",
-      "successOnAccount": "We'll call you to confirm the visit. Follow your order from your account."
-    }
+      "successOnAccount": "We'll call you to confirm the visit. Follow your order from your account.",
+      "idNextTitle": "One step left: your ID photo",
+      "idNextDescription": "Upload your ID photo from the order tracking page. The same link was sent to you in a message.",
+      "idNextButton": "Upload the ID photo"
+    },
+    "fixHighlighted": "Some details are missing. Complete the fields marked in red.",
+    "addressOrLocationRequired": "Type the address or mark your location on the map.",
+    "addressOrLocationHint": "One of the two is enough: type the address, or share your location on the map.",
+    "timeRequired": "Choose the day and hour, or choose \"As soon as possible\"."
   },
   "trackPage": {
     "metaTitle": "Track your order | Curevie",
@@ -1258,7 +1273,9 @@
     "claiming": "Adding...",
     "claimed": "The order was added to your account.",
     "loginToClaim": "Log in to add it",
-    "registerToClaim": "Create an account"
+    "registerToClaim": "Create an account",
+    "idTitle": "Upload your ID photo to complete the order",
+    "idDescription": "One photo only: the back of the ID card (the side with lines of letters and numbers at the bottom), or the photo page of the passport. We check it within seconds."
   },
   "orderDetail": {
     "notFound": "Order not found.",
@@ -1895,5 +1912,25 @@
     "mapHintEmpty": "Tap the map to drop the pin on your location.",
     "denied": "Location access was not allowed. You can drop the pin on the map by hand.",
     "unavailable": "Your location could not be found right now. You can drop the pin on the map by hand."
+  },
+  "reels": {
+    "heroLabel": "Not sure? Watch me",
+    "heroHint": "How to order, in 25 seconds",
+    "play": "Play",
+    "replay": "Watch again",
+    "mute": "Mute",
+    "unmute": "Turn sound on",
+    "close": "Close",
+    "tapForSound": "Tap for sound",
+    "about": {
+      "story": "Where the idea came from",
+      "storyHint": "Our story in 30 seconds",
+      "clarity": "Before you open your door",
+      "clarityHint": "Why clarity matters, in 25 seconds",
+      "care": "You are not alone",
+      "careHint": "Caring for your loved ones, in 20 seconds",
+      "services": "What we offer",
+      "servicesHint": "Our services in 20 seconds"
+    }
   }
 }

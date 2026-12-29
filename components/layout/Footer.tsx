@@ -3,13 +3,16 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Instagram, Mail, MapPin } from "lucide-react";
+import { Instagram, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import {
   SUPPORT_EMAIL,
   SUPPORT_EMAIL_HREF,
   SUPPORT_INSTAGRAM_URL,
   SUPPORT_LOCATION_LABEL,
   SUPPORT_LOCATION_MAP_URL,
+  SUPPORT_PHONE_DISPLAY,
+  SUPPORT_PHONE_HREF,
+  SUPPORT_WHATSAPP_URL,
 } from "@/lib/contact";
 
 interface FooterProps {
@@ -42,6 +45,8 @@ export function Footer({ locale }: FooterProps) {
   ] as const;
 
   const contactInfo = [
+    { href: SUPPORT_PHONE_HREF, label: SUPPORT_PHONE_DISPLAY, hint: tContact("channels.phone.label"), icon: Phone },
+    { href: SUPPORT_WHATSAPP_URL, label: SUPPORT_PHONE_DISPLAY, hint: tContact("channels.whatsapp.label"), icon: MessageCircle },
     { href: `mailto:${SUPPORT_EMAIL_HREF}`, label: SUPPORT_EMAIL, icon: Mail },
     { href: SUPPORT_LOCATION_MAP_URL, label: SUPPORT_LOCATION_LABEL, icon: MapPin },
   ] as const;
@@ -125,7 +130,7 @@ export function Footer({ locale }: FooterProps) {
               {contactInfo.map((item) => {
                 const Icon = item.icon;
                 return (
-                  <li key={item.label}>
+                  <li key={item.href}>
                     <Link
                       href={item.href}
                       target={item.href.startsWith("http") ? "_blank" : undefined}
@@ -133,7 +138,10 @@ export function Footer({ locale }: FooterProps) {
                       className="group flex gap-3 text-sm text-white/70 transition-colors hover:text-white"
                     >
                       <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#bdd49f]" />
-                      <span className="leading-tight">{item.label}</span>
+                      <span className="leading-tight">
+                        {"hint" in item ? <span className="block text-xs text-white/50">{item.hint}</span> : null}
+                        <span dir="ltr">{item.label}</span>
+                      </span>
                     </Link>
                   </li>
                 );

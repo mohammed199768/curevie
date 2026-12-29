@@ -2,7 +2,8 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, CalendarClock, CheckCircle2, Home, Loader2, Phone, Shield, User2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarClock, CheckCircle2, Home, IdCard, Loader2, Phone, Shield, User2 } from "lucide-react";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, type DefaultValues } from "react-hook-form";
@@ -11,6 +12,9 @@ import { z } from "zod";
 import { Illustration } from "@/components/app/ui";
 import { AreaSelect } from "@/components/orders/AreaSelect";
 import { RecipientLine, RecipientPicker } from "@/components/orders/RecipientPicker";
+import { SchedulePicker, type ScheduleMode } from "@/components/orders/SchedulePicker";
+import type { MapPoint } from "@/components/location/LocationMap";
+import { ShareLocation } from "@/components/location/ShareLocation";
 import { OrderAccountCard } from "@/components/account/OrderAccountCard";
 import { TrackingLinkCard } from "@/components/orders/TrackingLinkCard";
 import {
@@ -50,7 +54,7 @@ import { formatCurrency } from "@/lib/formatting";
 import { onRequestCreated } from "@/lib/analytics";
 import { labVisitFeeApplies } from "@/lib/lab-packages";
 import { getOrderErrorMessage } from "@/lib/order-errors";
-import { getMinScheduleInputValue, isFutureScheduleInput, scheduleInputToIso } from "@/lib/order-items";
+import { isFutureScheduleInput, scheduleInputToIso } from "@/lib/order-items";
 import {
   getCatalogEntryTypeLabel,
   getPublicCatalogEntryAnalyticsKind,
@@ -80,7 +84,8 @@ function createGuestRequestSchema(tBooking: TranslateFn, tForm: TranslateFn, tRe
     recipient_gender: z.enum(RECIPIENT_GENDERS, { error: tRecipient("genderRequired") }),
     recipient_age_group: z.enum(RECIPIENT_AGE_GROUPS, { error: tRecipient("ageRequired") }),
     area_id: z.string().min(1, tForm("areaRequired")),
-    address: z.string().trim().min(3, tForm("addressRequired")).max(500),
+    // Optional here: the place is this address or a point on the map (checked when the form is sent).
+    address: z.string().trim().max(500),
     scheduled_for: z
       .string()
       .optional()
@@ -139,6 +144,10 @@ export function GuestServiceRequestDialog({
   const settingsQuery = usePublicSettings();
   // "details" is the form; "verify" is the identity step shown before the order is sent (when required).
   const [stage, setStage] = useState<"details" | "verify">("details");
+  /* The point the visitor shared on the map: it can stand in for the typed address. */
+  const [sharedPoint, setSharedPoint] = useState<MapPoint | null>(null);
+  /* "As soon as possible" or a chosen day and hour. */
+  const [scheduleMode, setScheduleMode] = useState<ScheduleMode>("asap");
   const [verification, setVerification] = useState<GuestVerificationValue>(EMPTY_GUEST_VERIFICATION);
   const [pendingValues, setPendingValues] = useState<GuestRequestValues | null>(null);
   // Set when the server asked for a verification the settings did not announce (settings not loaded yet).
@@ -197,7 +206,8 @@ export function GuestServiceRequestDialog({
   const estimatedTotal = selectedEntries.reduce((sum, entry) => sum + Number(entry.price || 0), 0) + visitFee;
   const hasUnpricedSelection = selectedEntries.some((entry) => entry.price === null);
   const rules: VerificationRules = {
-    require_id: Boolean(settingsQuery.data?.verification?.require_id || requiredByServer?.require_id),
+    // The ID photo is not part of this form any more: the order is placed first and the tracking page asks for it.
+    require_id: false,
     require_phone: Boolean(settingsQuery.data?.verification?.require_phone || requiredByServer?.require_phone),
   };
   const verificationRequired = rules.require_id || rules.require_phone;
@@ -228,7 +238,8 @@ export function GuestServiceRequestDialog({
         guest_name: values.full_name.trim(),
         guest_phone: values.phone.trim(),
         area_id: values.area_id,
-        address: values.address.trim(),
+        ...(values.address.trim().length >= 3 ? { address: values.address.trim() } : {}),
+        ...(sharedPoint ? { lat: sharedPoint.lat, lng: sharedPoint.lng } : {}),
         ...(scheduledFor ? { scheduled_for: scheduledFor } : {}),
         ...(values.notes?.trim() ? { notes: values.notes.trim() } : {}),
         items: selectedEntries.map(toCatalogItemRef),
@@ -247,6 +258,8 @@ export function GuestServiceRequestDialog({
       // A guest ID upload and a phone code each serve one order.
       setVerification(EMPTY_GUEST_VERIFICATION);
       setPendingValues(null);
+      setSharedPoint(null);
+      setScheduleMode("asap");
       setStage("details");
       onOrderCreated?.();
 
@@ -290,9 +303,29 @@ export function GuestServiceRequestDialog({
     },
   });
 
+  /* Brings the first field that has an error into view, so it is clear what is missing. */
+  const revealErrors = () => {
+    toast.error(tForm("fixHighlighted"));
+    window.requestAnimationFrame(() => {
+      document
+        .querySelector('[role="dialog"][data-public-site] [data-field-error]')
+        ?.scrollIntoView({ block: "center", behavior: "smooth" });
+    });
+  };
+
   const handleSubmit = (values: GuestRequestValues) => {
     if (selectedEntryIds.length === 0) {
       toast.error(t("minSelectionError"));
+      return;
+    }
+
+    // The place is a typed address or a point on the map; a chosen time is needed only in "choose a time".
+    const placeMissing = values.address.trim().length < 3 && !sharedPoint;
+    const timeMissing = scheduleMode === "pick" && !values.scheduled_for;
+    if (placeMissing) form.setError("address", { message: tForm("addressOrLocationRequired") });
+    if (timeMissing) form.setError("scheduled_for", { message: tForm("timeRequired") });
+    if (placeMissing || timeMissing) {
+      revealErrors();
       return;
     }
 
@@ -339,7 +372,7 @@ export function GuestServiceRequestDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent data-public-site className="bottom-2 top-auto max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] translate-y-0 overflow-hidden rounded-[1.75rem] border-white/80 bg-[#f7faf8] p-0 shadow-[0_40px_120px_-44px_rgba(15,79,72,0.36)] sm:bottom-auto sm:top-[50%] sm:w-[min(46rem,calc(100vw-2rem))] sm:max-w-[46rem] sm:translate-y-[-50%]">
+      <DialogContent data-public-site data-light-surface className="bottom-2 top-auto max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] translate-y-0 overflow-hidden rounded-[1.75rem] border-white/80 bg-[#f7faf8] p-0 shadow-[0_40px_120px_-44px_rgba(15,79,72,0.36)] sm:bottom-auto sm:top-[50%] sm:w-[min(46rem,calc(100vw-2rem))] sm:max-w-[46rem] sm:translate-y-[-50%]">
         <div className="relative max-h-[calc(100dvh-1rem)] overflow-x-hidden overflow-y-auto overscroll-contain">
           <div
             className="absolute inset-x-0 top-0 h-1"
@@ -384,6 +417,28 @@ export function GuestServiceRequestDialog({
                 <div className="flex justify-center">
                   <Illustration name="order-placed" className="h-36 w-auto" sizes="160px" />
                 </div>
+                {!accountMade && createdOrder.case.identity?.id_required && !createdOrder.case.identity.id_accepted ? (
+                  <div className="rounded-2xl border border-[#dbe7e2] bg-white p-4 text-[#12312d]">
+                    <div className="flex items-start gap-3">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#e6f0ee] text-[#104d49]">
+                        <IdCard className="h-5 w-5" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[16px] font-bold leading-6">{tForm("guest.idNextTitle")}</p>
+                        <p className="mt-1 text-[14px] leading-6 text-[#617672]">{tForm("guest.idNextDescription")}</p>
+                      </div>
+                    </div>
+                    <Button
+                      asChild
+                      className="mt-3 min-h-12 w-full rounded-full px-5 text-sm font-semibold text-white hover:opacity-90"
+                      style={{ backgroundColor: categoryTheme.base }}
+                    >
+                      <Link href={`/${locale}/track/${encodeURIComponent(createdOrder.tracking_token)}#order-id`}>
+                        {tForm("guest.idNextButton")}
+                      </Link>
+                    </Button>
+                  </div>
+                ) : null}
                 <OrderAccountCard token={createdOrder.tracking_token} onCreated={() => setAccountMade(true)} />
                 {accountMade ? null : (
                   <TrackingLinkCard token={createdOrder.tracking_token} reference={createdOrder.case.reference} />
@@ -483,7 +538,7 @@ export function GuestServiceRequestDialog({
               </div>
             ) : (
               <Form {...form}>
-                <form onSubmit={form.handleSubmit(handleSubmit)} className="min-w-0 space-y-4">
+                <form onSubmit={form.handleSubmit(handleSubmit, revealErrors)} className="min-w-0 space-y-4">
                   <div className="grid gap-4">
                     <FormField
                       control={form.control}
@@ -564,6 +619,14 @@ export function GuestServiceRequestDialog({
                               <Input {...field} placeholder={tForm("addressPlaceholder")} className="h-12 rounded-full ps-11 text-sm" />
                             </div>
                           </FormControl>
+                          <ShareLocation
+                            value={sharedPoint}
+                            onChange={(point) => {
+                              setSharedPoint(point);
+                              if (point) form.clearErrors("address");
+                            }}
+                            hint={tForm("addressOrLocationHint")}
+                          />
                           <FormMessage />
                         </FormItem>
                       )}
@@ -578,14 +641,16 @@ export function GuestServiceRequestDialog({
                             <CalendarClock className="h-4 w-4 text-[#9c9fa2]" />
                             {tForm("scheduledFor")}
                           </FormLabel>
-                          <FormControl>
-                            <Input
-                              {...field}
-                              type="datetime-local"
-                              min={getMinScheduleInputValue()}
-                              className="h-12 rounded-full px-4 text-sm"
-                            />
-                          </FormControl>
+                          <SchedulePicker
+                            mode={scheduleMode}
+                            onModeChange={(mode) => {
+                              setScheduleMode(mode);
+                              form.clearErrors("scheduled_for");
+                            }}
+                            value={field.value || ""}
+                            onChange={(value) => form.setValue("scheduled_for", value, { shouldValidate: true })}
+                            invalid={Boolean(form.formState.errors.scheduled_for)}
+                          />
                           <FormMessage />
                         </FormItem>
                       )}

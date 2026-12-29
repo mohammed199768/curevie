@@ -13,6 +13,7 @@ import { PaymentStatusBadge, ServiceStatusBadge } from "@/components/orders/Case
 import { OrderAccountCard } from "@/components/account/OrderAccountCard";
 import { CliqPaymentCard } from "@/components/orders/CliqPaymentCard";
 import { RecipientLine } from "@/components/orders/RecipientPicker";
+import { TrackIdCard } from "@/components/orders/TrackIdCard";
 import { casesApi } from "@/lib/api/cases";
 import { formatCurrency } from "@/lib/formatting";
 import { getOrderErrorMessage } from "@/lib/order-errors";
@@ -214,10 +215,25 @@ export function TrackOrderView({ token }: { token: string }) {
 
         <CliqPaymentCard caseStatus={order.status} invoice={order.invoice} reference={order.reference} />
 
+        {order.identity?.id_required && order.status !== "CANCELLED" ? (
+          <TrackIdCard
+            token={token}
+            identity={order.identity}
+            onChange={(identity) =>
+              queryClient.setQueryData(["track", token], (current: typeof order | undefined) =>
+                current ? { ...current, identity } : current,
+              )
+            }
+          />
+        ) : null}
+
         {hydrated && !isAuthenticated ? (
           <div className="space-y-3">
             {/* The order leaves the tracking link once it is on an account, so go to the account's orders. */}
-            <OrderAccountCard token={token} onCreated={() => router.push(`/${locale}/requests`)} />
+            {/* The card is drawn on a light surface in every theme. */}
+            <div data-light-surface>
+              <OrderAccountCard token={token} onCreated={() => router.push(`/${locale}/requests`)} />
+            </div>
             <Link href={`/${locale}/login?redirect=${encodeURIComponent(trackingPath)}`} className={cn(appButton.secondary, "w-full")}>
               {t("loginToClaim")}
             </Link>

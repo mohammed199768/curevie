@@ -22,7 +22,7 @@ export function PrivacyPolicyExperience() {
         <>
           <p>
             {isAr
-              ? "كيوري هي منصة أردنية لخدمات الرعاية الصحية المنزلية تربط المرضى بمقدمي رعاية صحية مؤهلين لزيارات طبية منزلية وفحوصات مختبرية وأشعة وخدمات تمريضية. توضح سياسة الخصوصية هذه كيفية جمع معلوماتك الشخصية والطبية واستخدامها وحمايتها. باستخدامك لكيوري فإنك توافق على الممارسات الموضحة هنا."
+              ? "كيورفي هي منصة أردنية لخدمات الرعاية الصحية المنزلية تربط المرضى بمقدمي رعاية صحية مؤهلين لزيارات طبية منزلية وفحوصات مختبرية وأشعة وخدمات تمريضية. توضح سياسة الخصوصية هذه كيفية جمع معلوماتك الشخصية والطبية واستخدامها وحمايتها. باستخدامك لكيورفي فإنك توافق على الممارسات الموضحة هنا."
               : "Curevie is a Jordanian medical home-services platform that connects patients with qualified healthcare providers for home medical visits, laboratory tests, imaging, and nursing services. This Privacy Policy explains how we collect, use, and protect your personal and medical information. By using Curevie you agree to the practices described here."}
           </p>
         </>
@@ -58,7 +58,7 @@ export function PrivacyPolicyExperience() {
         <>
           <p>
             {isAr
-              ? "تُعامَل معلوماتك الطبية بأعلى مستويات السرية. لا تظهر التقارير الطبية ونتائج الفحوصات إلا بعد إتمام الخدمة ونشرها من قِبل فريقنا الطبي. لا يمكن الوصول إلى سجلاتك إلا لمقدمي الرعاية الصحية المعينين وموظفي كيوري المخولين. لا نبيع معلوماتك الطبية ولا نشاركها لأغراض تجارية. تُحتفظ البيانات الطبية للمدة القانونية المطلوبة وفق أنظمة المعلومات الصحية الأردنية."
+              ? "تُعامَل معلوماتك الطبية بأعلى مستويات السرية. لا تظهر التقارير الطبية ونتائج الفحوصات إلا بعد إتمام الخدمة ونشرها من قِبل فريقنا الطبي. لا يمكن الوصول إلى سجلاتك إلا لمقدمي الرعاية الصحية المعينين وموظفي كيورفي المخولين. لا نبيع معلوماتك الطبية ولا نشاركها لأغراض تجارية. تُحتفظ البيانات الطبية للمدة القانونية المطلوبة وفق أنظمة المعلومات الصحية الأردنية."
               : "Your medical information is treated with the highest level of confidentiality. Medical reports and lab results are visible to you only after your service is marked complete and published by our medical team. Only assigned healthcare providers and authorized Curevie staff can access your records. We do not sell or share your medical information for commercial purposes. Medical data is retained for the legally required period under Jordanian health regulations."}
           </p>
         </>

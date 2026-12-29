@@ -11,6 +11,8 @@ const round = (value: number) => Math.round(value * 1e6) / 1e6;
 interface ShareLocationProps {
   value: MapPoint | null;
   onChange: (point: MapPoint | null) => void;
+  /** Replaces the default "optional" line (forms where the point can stand in for the typed address). */
+  hint?: string;
   className?: string;
 }
 
@@ -19,7 +21,7 @@ interface ShareLocationProps {
  * small map; the point can be moved or removed. The typed address stays what the order needs; the point only helps
  * the team reach the visitor.
  */
-export function ShareLocation({ value, onChange, className }: ShareLocationProps) {
+export function ShareLocation({ value, onChange, hint, className }: ShareLocationProps) {
   const t = useTranslations("shareLocation");
   const [locating, setLocating] = useState(false);
   const [note, setNote] = useState<"denied" | "unavailable" | null>(null);
@@ -113,7 +115,7 @@ export function ShareLocation({ value, onChange, className }: ShareLocationProps
           <p className="px-1 text-[13px] text-muted-foreground">{value ? t("mapHintMove") : t("mapHintEmpty")}</p>
         </div>
       ) : (
-        <p className="px-1 text-[13px] text-muted-foreground">{t("hint")}</p>
+        <p className="px-1 text-[13px] text-muted-foreground">{hint ?? t("hint")}</p>
       )}
     </div>
   );

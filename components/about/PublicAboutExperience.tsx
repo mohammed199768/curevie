@@ -16,6 +16,7 @@ import {
   Stethoscope,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ReelTrigger } from "@/components/reels/Reel";
 
 type PublicAboutExperienceProps = {
   seoContent: HomeSeoContent;
@@ -24,6 +25,7 @@ type PublicAboutExperienceProps = {
 export function PublicAboutExperience({ seoContent }: PublicAboutExperienceProps) {
   const locale = useLocale();
   const t = useTranslations("publicAbout");
+  const tReels = useTranslations("reels");
   const prefersReducedMotion = useReducedMotion();
   const isArabic = locale === "ar";
   const rtlBidiStyle = isArabic ? ({ unicodeBidi: "plaintext" } as const) : undefined;
@@ -268,6 +270,7 @@ export function PublicAboutExperience({ seoContent }: PublicAboutExperienceProps
                 >
                   {t("hero.secondaryCta")}
                 </Link>
+                <ReelTrigger reel="aboutStory" label={tReels("about.story")} hint={tReels("about.storyHint")} />
               </div>
             </div>
 
@@ -327,6 +330,7 @@ export function PublicAboutExperience({ seoContent }: PublicAboutExperienceProps
               <p className="mt-5 text-base leading-8 text-[#304a43] sm:text-lg">
                 {t("pillars.copy")}
               </p>
+              <ReelTrigger reel="aboutClarity" label={tReels("about.clarity")} hint={tReels("about.clarityHint")} className="mt-6" />
 
               <div className="mt-8 rounded-[1.8rem] border border-[#104d49]/10 bg-white/90 p-6 shadow-[0_28px_80px_-50px_rgba(15,79,72,0.24)]">
                 <div className="flex items-start gap-4">
@@ -418,6 +422,7 @@ export function PublicAboutExperience({ seoContent }: PublicAboutExperienceProps
                 <p className="mt-5 max-w-2xl text-base leading-8 text-[#304a43] sm:text-lg">
                   {t("signature.copy")}
                 </p>
+                <ReelTrigger reel="aboutCare" label={tReels("about.care")} hint={tReels("about.careHint")} className="mt-6" />
 
                 <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                   <Link
@@ -471,6 +476,7 @@ export function PublicAboutExperience({ seoContent }: PublicAboutExperienceProps
               <h2 className="mt-4 text-3xl font-semibold leading-tight text-[#104d49] sm:text-4xl">
                 {seoContent.title}
               </h2>
+              <ReelTrigger reel="aboutServices" label={tReels("about.services")} hint={tReels("about.servicesHint")} className="mt-6" />
             </div>
             <div className="space-y-4 text-base leading-8 text-[#304a43]">
               {seoContent.paragraphs.map((paragraph) => (

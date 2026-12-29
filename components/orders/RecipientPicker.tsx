@@ -73,7 +73,7 @@ function OptionGroup<T extends string>({
                 checked
                   ? "bg-[#104d49] text-white shadow-sm dark:bg-teal-300 dark:text-[#0b3f3b]"
                   : "bg-card text-foreground ring-1 ring-[#dbe6e0] hover:bg-[#f3f7f5] dark:ring-border dark:hover:bg-white/5",
-                error && !checked && "ring-rose-300 dark:ring-rose-500/50",
+                error && !checked && "ring-2 ring-rose-400 dark:ring-rose-500/60",
               )}
             >
               <input
@@ -89,7 +89,11 @@ function OptionGroup<T extends string>({
           );
         })}
       </div>
-      {error ? <p className="px-1 text-[13px] font-medium text-destructive">{error}</p> : null}
+      {error ? (
+        <p data-field-error role="alert" className="rounded-xl bg-[#fef3f2] px-3 py-2 text-[13.5px] font-semibold text-[#b42318]">
+          {error}
+        </p>
+      ) : null}
     </fieldset>
   );
 }

@@ -26,6 +26,7 @@ import { onGuestRequestDialogOpen } from "@/lib/analytics";
 import { BOOKINGS_ENABLED } from "@/lib/launch";
 import { useBookingStore } from "@/lib/stores/booking.store";
 import { cn } from "@/lib/utils";
+import { ReelTrigger } from "@/components/reels/Reel";
 import {
   fetchPublicServiceCounts,
   PUBLIC_SERVICE_CATEGORIES,
@@ -44,6 +45,7 @@ const categoryIcons = {
 export function PublicHomeExperience() {
   const locale = useLocale();
   const t = useTranslations("homeExperience");
+  const tReels = useTranslations("reels");
   const prefersReducedMotion = useReducedMotion();
   const isArabic = locale === "ar";
   const rtlBidiStyle = isArabic ? ({ unicodeBidi: "plaintext" } as const) : undefined;
@@ -505,6 +507,7 @@ export function PublicHomeExperience() {
                 >
                   {t("hero.secondaryCta")}
                 </Link>
+                <ReelTrigger reel="howToOrder" label={tReels("heroLabel")} hint={tReels("heroHint")} className="w-full sm:w-auto" />
               </div>
               {BOOKINGS_ENABLED ? null : <PrelaunchInlineNotice className="mt-5 max-w-2xl" />}
 

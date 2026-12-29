@@ -11,6 +11,8 @@ import {
   Instagram,
   Mail,
   MapPin,
+  MessageCircle,
+  Phone,
   ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -22,6 +24,9 @@ import {
   SUPPORT_EMAIL,
   SUPPORT_EMAIL_HREF,
   SUPPORT_INSTAGRAM_URL,
+  SUPPORT_PHONE_DISPLAY,
+  SUPPORT_PHONE_HREF,
+  SUPPORT_WHATSAPP_URL,
   SUPPORT_LOCATION_LABEL,
   SUPPORT_LOCATION_MAP_URL,
 } from "@/lib/contact";
@@ -45,6 +50,22 @@ const INITIAL_FORM: ContactFormState = {
 };
 
 const CONTACT_RING_CHANNELS = [
+  {
+    key: "phone",
+    labelKey: "channels.phone.label",
+    valueKey: "channels.phone.value",
+    hrefKind: "phone" as const,
+    accent: "#104d49",
+    angle: 270,
+  },
+  {
+    key: "whatsapp",
+    labelKey: "channels.whatsapp.label",
+    valueKey: "channels.whatsapp.value",
+    hrefKind: "whatsapp" as const,
+    accent: "#5a7a50",
+    angle: 90,
+  },
   {
     key: "instagram",
     labelKey: "channels.instagram.label",
@@ -109,6 +130,22 @@ export function PublicContactExperience() {
 
   const getContactRingMeta = (channel: ContactRingChannel) => {
     switch (channel.hrefKind) {
+      case "phone":
+        return {
+          href: SUPPORT_PHONE_HREF,
+          label: t(channel.labelKey),
+          value: SUPPORT_PHONE_DISPLAY,
+          Icon: Phone,
+          onClick: () => onContactChannelClick({ channel: "phone", locale }),
+        };
+      case "whatsapp":
+        return {
+          href: SUPPORT_WHATSAPP_URL,
+          label: t(channel.labelKey),
+          value: SUPPORT_PHONE_DISPLAY,
+          Icon: MessageCircle,
+          onClick: () => onContactChannelClick({ channel: "whatsapp", locale }),
+        };
       case "email":
         return {
           href: `mailto:${SUPPORT_EMAIL_HREF}`,

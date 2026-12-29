@@ -14,6 +14,7 @@ import {
   FlaskConical,
   Heart,
   Home,
+  IdCard,
   Loader2,
   Package2,
   Phone,
@@ -29,6 +30,7 @@ import { OrderAccountCard } from "@/components/account/OrderAccountCard";
 import { CliqPaymentCard } from "@/components/orders/CliqPaymentCard";
 import { AreaSelect, useAreas } from "@/components/orders/AreaSelect";
 import { RecipientPicker } from "@/components/orders/RecipientPicker";
+import { SchedulePicker, type ScheduleMode } from "@/components/orders/SchedulePicker";
 import { TrackingLinkCard } from "@/components/orders/TrackingLinkCard";
 import {
   EMPTY_GUEST_VERIFICATION,
@@ -57,7 +59,7 @@ import { formatCurrency } from "@/lib/formatting";
 import { fetchLabPackages, labVisitFeeApplies } from "@/lib/lab-packages";
 import { getOrderErrorMessage } from "@/lib/order-errors";
 import { isRecipientAgeGroup, isRecipientGender } from "@/lib/order-recipient";
-import { getMinScheduleInputValue, isFutureScheduleInput, scheduleInputToIso } from "@/lib/order-items";
+import { isFutureScheduleInput, scheduleInputToIso } from "@/lib/order-items";
 import {
   buildNewRequestHref,
   fetchPublicServiceCategoryCatalog,
@@ -166,6 +168,8 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
   const [phone, setPhone] = useState("");
   const [details, setDetails] = useState<Details>(EMPTY_DETAILS);
   const [showErrors, setShowErrors] = useState(false);
+  /* "As soon as possible" or a chosen day and hour (the same picker as the signed-in order page). */
+  const [scheduleMode, setScheduleMode] = useState<ScheduleMode>("asap");
   /* The point the visitor shared for this visit (optional). */
   const [sharedPoint, setSharedPoint] = useState<MapPoint | null>(null);
   const [verification, setVerification] = useState<GuestVerificationValue>(EMPTY_GUEST_VERIFICATION);
@@ -178,7 +182,8 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
   const category = PUBLIC_SERVICE_CATEGORIES.find((item) => item.slug === slug) || null;
   const isLab = category?.serviceKind === "LAB";
   const needPhone = Boolean(settingsQuery.data?.verification?.require_phone || requiredByServer?.require_phone);
-  const needId = Boolean(settingsQuery.data?.verification?.require_id || requiredByServer?.require_id);
+  // The ID photo is no longer a step of this form: the order is placed first and the tracking page asks for it.
+  const needId = false;
   const trimmedPhone = phone.trim();
 
   // Screens a guest walks through, in order; the progress bar counts these.
@@ -216,14 +221,30 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
 
   const nameValid = name.trim().length >= 2;
   const phoneValid = PHONE_PATTERN.test(trimmedPhone);
-  const detailsValid =
-    Boolean(details.gender && details.ageGroup && details.areaId) &&
-    details.address.trim().length >= 3 &&
-    isFutureScheduleInput(details.scheduledFor);
+  // The place is a typed address or a point on the map: one of the two is enough.
+  const placeValid = details.address.trim().length >= 3 || Boolean(sharedPoint);
+  const timeValid = scheduleMode === "asap" || (Boolean(details.scheduledFor) && isFutureScheduleInput(details.scheduledFor));
+  const detailsValid = Boolean(details.gender && details.ageGroup && details.areaId) && placeValid && timeValid;
   const phoneRules: VerificationRules = { require_phone: true, require_id: false };
   const idRules: VerificationRules = { require_phone: false, require_id: true };
   const phoneDone = isGuestVerificationComplete(phoneRules, verification, trimmedPhone);
   const idDone = isGuestVerificationComplete(idRules, verification, trimmedPhone);
+
+  /* Shows the errors of the current step and brings the first one into view, so it is clear what is missing. */
+  const revealErrors = () => {
+    setShowErrors(true);
+    toast.error(tForm("fixHighlighted"));
+    window.requestAnimationFrame(() => {
+      document
+        .querySelector("[data-booking-dialog] [data-field-error]")
+        ?.scrollIntoView({ block: "center", behavior: "smooth" });
+    });
+  };
+
+  // A time filled in from outside the picker (the voice assistant) switches the picker to "choose a time".
+  useEffect(() => {
+    if (details.scheduledFor) setScheduleMode("pick");
+  }, [details.scheduledFor]);
 
   const reset = () => {
     setStep("type");
@@ -261,7 +282,7 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
         guest_name: name.trim(),
         guest_phone: trimmedPhone,
         area_id: details.areaId,
-        address: details.address.trim(),
+        ...(details.address.trim().length >= 3 ? { address: details.address.trim() } : {}),
         ...(sharedPoint ? { lat: sharedPoint.lat, lng: sharedPoint.lng } : {}),
         ...(scheduledFor ? { scheduled_for: scheduledFor } : {}),
         ...(details.notes.trim() ? { notes: details.notes.trim() } : {}),
@@ -280,6 +301,7 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
       // A phone code and an ID upload each serve one order.
       setVerification(EMPTY_GUEST_VERIFICATION);
       setDetails(EMPTY_DETAILS);
+      setScheduleMode("asap");
       setSharedPoint(null);
       setStep("done");
       if (entry && slug) {
@@ -326,12 +348,12 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
 
   const submitOrNext = () => {
     if (step === "contact") {
-      if (!nameValid || !phoneValid) return setShowErrors(true);
+      if (!nameValid || !phoneValid) return revealErrors();
       return goNext();
     }
     if (step === "phone") return goNext();
     if (step === "details") {
-      if (!detailsValid) return setShowErrors(true);
+      if (!detailsValid) return revealErrors();
       if (needId) return goNext();
       return createMutation.mutate();
     }
@@ -423,12 +445,12 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
     }
     if (sendsOrder) return { ok: false, error: "The button here sends the order: only the visitor presses it." };
     if (step === "contact" && (!nameValid || !phoneValid)) {
-      setShowErrors(true);
+      revealErrors();
       return { ok: false, error: "The name or the phone is missing or not valid." };
     }
     if (step === "phone" && !phoneDone) return { ok: false, error: "The phone is not verified yet." };
     if (step === "details" && !detailsValid) {
-      setShowErrors(true);
+      revealErrors();
       return { ok: false, error: "Some details are missing." };
     }
     submitOrNext();
@@ -538,6 +560,7 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         data-public-site
+        data-light-surface
         data-booking-dialog
         // The voice assistant's bar sits outside this popup: using it must not close the popup.
         onInteractOutside={(event) => {
@@ -743,26 +766,27 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
                     className="h-12 rounded-full ps-11 text-[15px]"
                   />
                 </span>
-                {showErrors && details.address.trim().length < 3 ? <FieldError>{tForm("addressRequired")}</FieldError> : null}
               </div>
-              <ShareLocation value={sharedPoint} onChange={setSharedPoint} />
-              <label className="block">
-                <span className="mb-1.5 flex items-center gap-2 text-[13.5px] font-medium text-[#304a43]">
+              <ShareLocation value={sharedPoint} onChange={setSharedPoint} hint={tForm("addressOrLocationHint")} />
+              {showErrors && !placeValid ? <FieldError>{tForm("addressOrLocationRequired")}</FieldError> : null}
+              <div data-assistant="visit_time">
+                <span className="mb-2 flex items-center gap-2 text-[13.5px] font-medium text-[#304a43]">
                   <CalendarClock className="h-4 w-4 text-[#9c9fa2]" />
                   {tForm("scheduledFor")}
                 </span>
-                <Input
-                  type="datetime-local"
+                <SchedulePicker
+                  mode={scheduleMode}
+                  onModeChange={setScheduleMode}
                   value={details.scheduledFor}
-                  min={getMinScheduleInputValue()}
-                  data-assistant="visit_time"
-                  onChange={(event) => setDetails((current) => ({ ...current, scheduledFor: event.target.value }))}
-                  className="h-12 rounded-full px-4 text-[15px]"
+                  onChange={(value) => setDetails((current) => ({ ...current, scheduledFor: value }))}
+                  invalid={showErrors && !timeValid}
                 />
-                {showErrors && !isFutureScheduleInput(details.scheduledFor) ? (
-                  <FieldError>{tForm("scheduledInPast")}</FieldError>
+                {showErrors && !timeValid ? (
+                  <FieldError>
+                    {details.scheduledFor ? tForm("scheduledInPast") : tForm("timeRequired")}
+                  </FieldError>
                 ) : null}
-              </label>
+              </div>
               <Textarea
                 value={details.notes}
                 onChange={(event) => setDetails((current) => ({ ...current, notes: event.target.value }))}
@@ -795,6 +819,27 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
                 </span>
                 {accountMade ? tForm("guest.successOnAccount") : tForm("guest.successDescription")}
               </div>
+              {!accountMade && createdOrder.case.identity?.id_required && !createdOrder.case.identity.id_accepted ? (
+                <div className="rounded-[1.25rem] border border-[#dbe7e2] bg-white p-4 text-[#12312d]">
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#e6f0ee] text-[#104d49]">
+                      <IdCard className="h-5 w-5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[16px] font-bold leading-6">{tForm("guest.idNextTitle")}</p>
+                      <p className="mt-1 text-[14px] leading-6 text-[#617672]">{tForm("guest.idNextDescription")}</p>
+                    </div>
+                  </div>
+                  <Button
+                    asChild
+                    className="mt-3 min-h-12 w-full rounded-full bg-[#104d49] text-[15px] font-semibold text-white hover:bg-[#0b3f3b]"
+                  >
+                    <Link href={`/${locale}/track/${encodeURIComponent(createdOrder.tracking_token)}#order-id`}>
+                      {tForm("guest.idNextButton")}
+                    </Link>
+                  </Button>
+                </div>
+              ) : null}
               <CliqPaymentCard
                 caseStatus={createdOrder.case.status}
                 invoice={createdOrder.case.invoice}
@@ -846,7 +891,11 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
 }
 
 function FieldError({ children }: { children: string }) {
-  return <span className="mt-1 block px-4 text-[12.5px] font-medium text-[#b42318]">{children}</span>;
+  return (
+    <span data-field-error role="alert" className="mt-1.5 block rounded-xl bg-[#fef3f2] px-4 py-2 text-[13.5px] font-semibold text-[#b42318]">
+      {children}
+    </span>
+  );
 }
 
 /** The chosen visit with its price (and the sample-visit fee for single lab tests). */
