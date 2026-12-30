@@ -13,6 +13,7 @@ import type { FaqItem } from "@/lib/seo-content";
  * Copy rules are the ones in lib/seo-content.ts: facts about the service only, no medical advice.
  */
 export interface ServiceTopicCopy {
+  bookingLabel: string;
   title: string;
   metaTitle: string;
   metaDescription: string;
@@ -44,6 +45,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["diabetic-foot-care", "burn-care", "post-operative-care"],
     copy: {
       ar: {
+        bookingLabel: "احجز غيار جروح",
         title: "غيار الجروح في البيت",
         metaTitle: "غيار جروح في البيت: الأسعار والحجز | كيورفي",
         metaDescription: "ممرض يأتي إلى بيتك في عمّان أو الزرقاء لتنظيف الجرح وتغيير الضماد. السعر حسب مرحلة الجرح، مع برنامج 10 جلسات بعد العمليات.",
@@ -58,6 +60,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
         ],
       },
       en: {
+        bookingLabel: "Book wound care",
         title: "Wound care at home",
         metaTitle: "Wound dressing at home in Amman: prices | Curevie",
         metaDescription: "A nurse comes to your home in Amman or Zarqa to clean the wound and change the dressing. Prices by wound stage, plus a 10-session program after surgery.",
@@ -80,6 +83,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["wound-care", "elderly-care"],
     copy: {
       ar: {
+        bookingLabel: "احجز عناية بالقدم السكرية",
         title: "العناية بالقدم السكرية في البيت",
         metaTitle: "غيار القدم السكرية في البيت: الأسعار | كيورفي",
         metaDescription: "عناية تمريضية بجروح القدم السكرية في بيتك في عمّان والزرقاء، والسعر حسب درجة الجرح.",
@@ -93,6 +97,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
         ],
       },
       en: {
+        bookingLabel: "Book diabetic foot care",
         title: "Diabetic foot care at home",
         metaTitle: "Diabetic foot care at home in Amman: prices | Curevie",
         metaDescription: "Nursing care for diabetic foot wounds at your home in Amman and Zarqa, priced by grade.",
@@ -114,6 +119,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["iv-cannula", "elderly-care"],
     copy: {
       ar: {
+        bookingLabel: "احجز زيارة لإعطاء إبرة",
         title: "إعطاء الإبر في البيت",
         metaTitle: "ممرض لإعطاء إبرة في البيت: السعر والحجز | كيورفي",
         metaDescription: "ممرض يأتي إلى بيتك في عمّان أو الزرقاء لإعطاء إبرة عضل أو تحت الجلد حسب وصفة الطبيب.",
@@ -128,6 +134,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
         ],
       },
       en: {
+        bookingLabel: "Book an injection at home",
         title: "Injections at home",
         metaTitle: "Nurse for an injection at home in Amman: price | Curevie",
         metaDescription: "A nurse comes to your home in Amman or Zarqa to give an intramuscular or subcutaneous injection according to the doctor's prescription.",
@@ -150,6 +157,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["injections", "post-operative-care"],
     copy: {
       ar: {
+        bookingLabel: "احجز زيارة للعلاج الوريدي",
         title: "تركيب كانيولا وإعطاء علاج وريدي في البيت",
         metaTitle: "تركيب كانيولا في البيت: الأسعار والحجز | كيورفي",
         metaDescription: "ممرض يركّب الكانيولا في بيتك في عمّان أو الزرقاء، مع إعطاء العلاج أو بدونه، حسب وصفة الطبيب.",
@@ -163,6 +171,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
         ],
       },
       en: {
+        bookingLabel: "Book an IV therapy visit",
         title: "IV cannula and medication at home",
         metaTitle: "IV cannula at home in Amman: prices | Curevie",
         metaDescription: "A nurse places a cannula at your home in Amman or Zarqa, with or without giving the medication, according to the doctor's prescription.",
@@ -184,6 +193,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["elderly-care", "patient-companion"],
     copy: {
       ar: {
+        bookingLabel: "احجز زيارة للعناية بالقسطرة",
         title: "تركيب وتغيير القسطرة البولية في البيت",
         metaTitle: "تركيب قسطرة بولية في البيت: الأسعار | كيورفي",
         metaDescription: "تركيب أو تبديل القسطرة البولية في بيت المريض في عمّان والزرقاء، بزيارة ممرض خبير أو طبيب مسالك بولية.",
@@ -197,6 +207,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
         ],
       },
       en: {
+        bookingLabel: "Book catheter care",
         title: "Urinary catheter at home",
         metaTitle: "Urinary catheter at home in Amman: prices | Curevie",
         metaDescription: "Urinary catheter insertion or replacement at the patient's home in Amman and Zarqa, by an expert nurse or a urologist.",
@@ -222,6 +233,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["wound-care", "patient-companion", "iv-cannula"],
     copy: {
       ar: {
+        bookingLabel: "اطلب رعاية بعد العملية",
         title: "رعاية المريض في البيت بعد العملية",
         metaTitle: "رعاية بعد العمليات في البيت: الأسعار | كيورفي",
         metaDescription: "ممرض يبقى مع المريض 8 أو 12 ساعة بعد الخروج من المستشفى، أو برنامج 10 جلسات للعناية بالجرح، في عمّان والزرقاء.",
@@ -235,6 +247,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
         ],
       },
       en: {
+        bookingLabel: "Book post-operative care",
         title: "Care at home after surgery",
         metaTitle: "Post-surgery care at home in Amman: prices | Curevie",
         metaDescription: "A nurse stays with the patient for 8 or 12 hours after leaving hospital, or a 10-session wound program, in Amman and Zarqa.",
@@ -261,6 +274,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["patient-companion", "elderly-medical-assessment", "urinary-catheter"],
     copy: {
       ar: {
+        bookingLabel: "اطلب رعاية لكبار السن",
         title: "رعاية كبار السن في البيت",
         metaTitle: "رعاية كبار السن في البيت: أسعار اليوم والشهر | كيورفي",
         metaDescription: "رعاية تمريضية لكبار السن في عمّان والزرقاء: مناوبة 8 أو 12 ساعة، أو برنامج 30 يوماً، والأسعار ظاهرة.",
@@ -275,6 +289,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
         ],
       },
       en: {
+        bookingLabel: "Book elderly care",
         title: "Elderly care at home",
         metaTitle: "Elderly care at home in Amman: daily and monthly prices | Curevie",
         metaDescription: "Nursing for older adults in Amman and Zarqa: an 8 or 12 hour shift, or a 30-day program, with prices shown.",
@@ -302,6 +317,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["elderly-care", "post-operative-care"],
     copy: {
       ar: {
+        bookingLabel: "اطلب مرافق مريض",
         title: "مرافق مريض في البيت أو المستشفى",
         metaTitle: "مرافق مريض في عمّان: أسعار 8 و12 ساعة | كيورفي",
         metaDescription: "مرافق يبقى مع المريض 8 أو 12 ساعة في البيت أو في المستشفى، في عمّان والزرقاء.",
@@ -312,6 +328,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
         prepare: ["اسم المستشفى ورقم الغرفة إذا كانت المرافقة هناك", "احتياجات المريض اليومية", "رقم شخص من العائلة للتواصل"],
       },
       en: {
+        bookingLabel: "Request a patient companion",
         title: "Patient companion at home or in hospital",
         metaTitle: "Patient companion in Amman: 8 and 12 hour prices | Curevie",
         metaDescription: "A companion who stays with the patient for 8 or 12 hours, at home or in hospital, in Amman and Zarqa.",
@@ -330,6 +347,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["wound-care", "post-operative-care"],
     copy: {
       ar: {
+        bookingLabel: "احجز غيار حروق",
         title: "غيار الحروق في البيت",
         metaTitle: "غيار حروق في البيت: السعر والحجز | كيورفي",
         metaDescription: "ممرض يأتي إلى بيتك في عمّان أو الزرقاء لغيار الحرق ومتابعة التئامه حسب توجيهات الطبيب.",
@@ -340,6 +358,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
         prepare: ["تعليمات الطبيب للعناية بالحرق", "المراهم أو الضمادات الموصوفة"],
       },
       en: {
+        bookingLabel: "Book a burn dressing change",
         title: "Burn dressing at home",
         metaTitle: "Burn dressing at home in Amman: price | Curevie",
         metaDescription: "A nurse comes to your home in Amman or Zarqa to dress the burn and follow its healing under the doctor's guidance.",
@@ -364,6 +383,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["elderly-medical-assessment", "ecg", "injections"],
     copy: {
       ar: {
+        bookingLabel: "احجز زيارة طبيب منزلية",
         title: "دكتور منزلي في عمّان والزرقاء",
         metaTitle: "دكتور منزلي في عمّان: السعر والحجز | كيورفي",
         metaDescription: "اطلب زيارة طبيب إلى البيت في عمّان أو الزرقاء: طبيب وحده أو طبيب مع ممرض، والسعر ظاهر قبل الطلب.",
@@ -378,6 +398,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
         ],
       },
       en: {
+        bookingLabel: "Book a doctor home visit",
         title: "Doctor home visit in Amman and Zarqa",
         metaTitle: "Doctor home visit in Amman: price and booking | Curevie",
         metaDescription: "Order a doctor to your home in Amman or Zarqa: a doctor alone or with a nurse, with the price shown before you order.",
@@ -400,6 +421,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["elderly-care", "doctor-home-visit", "patient-companion"],
     copy: {
       ar: {
+        bookingLabel: "احجز تقييماً طبياً لكبار السن",
         title: "تقييم طبي لكبار السن في البيت",
         metaTitle: "تقييم طبي لكبار السن في البيت: السعر | كيورفي",
         metaDescription: "زيارة طبيب لكبير السن في البيت في عمّان والزرقاء، تراعي الأدوية والحركة والاحتياجات اليومية.",
@@ -410,6 +432,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
         prepare: ["كل علب الأدوية التي يأخذها، وليس القائمة فقط", "التقارير السابقة", "وجود شخص من العائلة يعرف حالته"],
       },
       en: {
+        bookingLabel: "Book a medical assessment for an older adult",
         title: "Medical assessment for older adults at home",
         metaTitle: "Elderly medical assessment at home: price | Curevie",
         metaDescription: "A doctor's visit to an older adult at home in Amman and Zarqa, covering medicines, movement and daily needs.",
@@ -440,6 +463,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["ultrasound", "doctor-home-visit"],
     copy: {
       ar: {
+        bookingLabel: "احجز أشعة سينية",
         title: "أشعة سينية في البيت",
         metaTitle: "أشعة منزلية متنقلة في عمّان: الأسعار | كيورفي",
         metaDescription: "أشعة سينية متنقلة في البيت: الصدر والعمود الفقري والعظام والمفاصل، في عمّان والزرقاء، مع سعر كل فحص.",
@@ -453,6 +477,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
         ],
       },
       en: {
+        bookingLabel: "Book an X-ray",
         title: "X-ray at home",
         metaTitle: "Portable X-ray at home in Amman: prices | Curevie",
         metaDescription: "Portable X-ray at home: chest, spine, bones and joints, in Amman and Zarqa, with the price of each exam.",
@@ -474,6 +499,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["doppler", "x-ray"],
     copy: {
       ar: {
+        bookingLabel: "احجز فحص سونار",
         title: "ألتراساوند (سونار) في البيت",
         metaTitle: "سونار في البيت في عمّان: السعر والحجز | كيورفي",
         metaDescription: "فحص ألتراساوند في البيت للبطن أو الحوض أو الغدة الدرقية أو الجهاز البولي أو الرقبة، في عمّان والزرقاء.",
@@ -487,6 +513,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
         ],
       },
       en: {
+        bookingLabel: "Book an ultrasound",
         title: "Ultrasound at home",
         metaTitle: "Ultrasound at home in Amman: price | Curevie",
         metaDescription: "Ultrasound at home for the abdomen, pelvis, thyroid, urinary system or neck, in Amman and Zarqa.",
@@ -508,6 +535,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["ultrasound", "echocardiogram"],
     copy: {
       ar: {
+        bookingLabel: "احجز فحص دوبلر",
         title: "فحص دوبلر في البيت",
         metaTitle: "فحص دوبلر في البيت: سعر جهة أو جهتين | كيورفي",
         metaDescription: "فحص دوبلر للأوعية الدموية في البيت في عمّان والزرقاء، لجهة واحدة أو للجهتين.",
@@ -518,6 +546,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
         prepare: ["طلب الطبيب وفيه الجهة المطلوبة", "التقارير السابقة إن وجدت"],
       },
       en: {
+        bookingLabel: "Book a Doppler exam",
         title: "Doppler exam at home",
         metaTitle: "Doppler at home in Amman: one or two sides | Curevie",
         metaDescription: "A Doppler exam of the blood vessels at home in Amman and Zarqa, for one side or both.",
@@ -536,6 +565,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["echocardiogram", "doctor-home-visit"],
     copy: {
       ar: {
+        bookingLabel: "احجز تخطيط قلب",
         title: "تخطيط قلب في البيت",
         metaTitle: "تخطيط قلب في البيت في عمّان: السعر | كيورفي",
         metaDescription: "تخطيط قلب (ECG) في بيتك في عمّان أو الزرقاء، والتقرير يُضاف إلى طلبك.",
@@ -546,6 +576,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
         prepare: ["طلب الطبيب إن وجد", "أي تخطيط سابق للمقارنة", "ملابس يسهل فتحها عند الصدر"],
       },
       en: {
+        bookingLabel: "Book an ECG",
         title: "ECG at home",
         metaTitle: "ECG at home in Amman: price | Curevie",
         metaDescription: "An ECG (heart tracing) at your home in Amman or Zarqa, with the report added to your order.",
@@ -564,6 +595,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["ecg", "doppler"],
     copy: {
       ar: {
+        bookingLabel: "احجز إيكو القلب",
         title: "إيكو القلب في البيت",
         metaTitle: "إيكو قلب في البيت في عمّان: السعر | كيورفي",
         metaDescription: "فحص إيكو للقلب بالموجات فوق الصوتية في البيت، في عمّان والزرقاء.",
@@ -574,6 +606,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
         prepare: ["طلب الطبيب المكتوب", "تقارير القلب السابقة"],
       },
       en: {
+        bookingLabel: "Book an echocardiogram",
         title: "Echocardiogram at home",
         metaTitle: "Echocardiogram at home in Amman: price | Curevie",
         metaDescription: "A heart ultrasound (echo) at home, in Amman and Zarqa.",
@@ -594,12 +627,14 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["iron-ferritin", "vitamin-b12"],
     copy: {
       ar: {
+        bookingLabel: "احجز فحص الدم الشامل",
         title: "فحص الدم الشامل (CBC) من البيت",
         metaTitle: "سعر فحص CBC من البيت في عمّان | كيورفي",
         metaDescription: "سعر فحص الدم الشامل (CBC) مع سحب العينة من بيتك في عمّان والزرقاء، ومعه خيار شريحة الدم.",
         intro: ["يوجد خياران: CBC وحده، أو مع فحص شريحة الدم تحت المجهر. اختر ما كتبه الطبيب."],
       },
       en: {
+        bookingLabel: "Book a CBC blood test",
         title: "CBC blood test at home",
         metaTitle: "CBC test price at home in Amman | Curevie",
         metaDescription: "The price of a complete blood count (CBC) with sample collection at your home in Amman and Zarqa, with or without a blood film.",
@@ -619,12 +654,14 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["lipid-profile", "kidney-function"],
     copy: {
       ar: {
+        bookingLabel: "احجز فحوصات السكر",
         title: "فحص السكر والسكر التراكمي من البيت",
         metaTitle: "سعر فحص السكر التراكمي من البيت | كيورفي",
         metaDescription: "أسعار فحص السكر والسكر التراكمي (HbA1c) وباقات متابعة السكري مع سحب العينة من البيت في عمّان والزرقاء.",
         intro: ["فحص السكر يعطي قراءة وقت السحب، والتراكمي يبيّن متوسط آخر شهرين إلى ثلاثة. باقة السكري السريع تجمع الاثنين، وباقة المتابعة أوسع."],
       },
       en: {
+        bookingLabel: "Book blood sugar tests",
         title: "Blood sugar and HbA1c tests at home",
         metaTitle: "HbA1c test price at home in Amman | Curevie",
         metaDescription: "Prices of blood sugar, HbA1c and diabetes follow-up packages with sample collection at home in Amman and Zarqa.",
@@ -643,12 +680,14 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["vitamin-d", "iron-ferritin"],
     copy: {
       ar: {
+        bookingLabel: "احجز فحوصات الغدة الدرقية",
         title: "فحص الغدة الدرقية من البيت (TSH وFree T4)",
         metaTitle: "سعر فحص الغدة الدرقية من البيت | كيورفي",
         metaDescription: "أسعار فحوصات الغدة الدرقية TSH وFree T4 وباقة الغدة، مع سحب العينة من البيت في عمّان والزرقاء.",
         intro: ["إذا طلب الطبيب أكثر من فحص للغدة، قارن بين مجموع الفحوصات المفردة وسعر الباقة، لأن الباقة تشمل زيارة السحب."],
       },
       en: {
+        bookingLabel: "Book thyroid tests",
         title: "Thyroid tests at home (TSH and Free T4)",
         metaTitle: "Thyroid test price at home in Amman | Curevie",
         metaDescription: "Prices of TSH, Free T4 and the thyroid package, with sample collection at home in Amman and Zarqa.",
@@ -666,12 +705,14 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["vitamin-b12", "calcium"],
     copy: {
       ar: {
+        bookingLabel: "احجز فحص فيتامين د",
         title: "فحص فيتامين د من البيت",
         metaTitle: "سعر فحص فيتامين د من البيت | كيورفي",
         metaDescription: "سعر فحص فيتامين د مع سحب العينة من البيت في عمّان والزرقاء، وباقة الفيتامينات والمعادن.",
         intro: ["يمكن طلب الفحص وحده، أو ضمن باقة الفيتامينات والمعادن. إذا كتب الطبيب نوعاً آخر من فحص فيتامين د، ابحث عنه في قائمة التحاليل."],
       },
       en: {
+        bookingLabel: "Book a vitamin D test",
         title: "Vitamin D test at home",
         metaTitle: "Vitamin D test price at home in Amman | Curevie",
         metaDescription: "The price of a vitamin D test with sample collection at home in Amman and Zarqa, and the vitamins and minerals package.",
@@ -686,12 +727,14 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["vitamin-d", "cbc", "iron-ferritin"],
     copy: {
       ar: {
+        bookingLabel: "احجز فحص فيتامين ب12",
         title: "فحص فيتامين ب12 من البيت",
         metaTitle: "سعر فحص فيتامين ب12 من البيت | كيورفي",
         metaDescription: "سعر فحص فيتامين B12 مع سحب العينة من البيت في عمّان والزرقاء.",
         intro: ["يمكن طلب الفحص وحده، أو ضمن باقة الفيتامينات والمعادن إذا أردت أكثر من فيتامين."],
       },
       en: {
+        bookingLabel: "Book a vitamin B12 test",
         title: "Vitamin B12 test at home",
         metaTitle: "Vitamin B12 test price at home in Amman | Curevie",
         metaDescription: "The price of a vitamin B12 test with sample collection at home in Amman and Zarqa.",
@@ -710,12 +753,14 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["cbc", "vitamin-b12"],
     copy: {
       ar: {
+        bookingLabel: "احجز فحص الحديد ومخزونه",
         title: "فحص الحديد ومخزون الحديد من البيت",
         metaTitle: "سعر فحص مخزون الحديد من البيت | كيورفي",
         metaDescription: "أسعار فحص الحديد ومخزون الحديد (الفيريتين) وباقة فقر الدم، مع سحب العينة من البيت في عمّان والزرقاء.",
         intro: ["الحديد يقيس ما في الدم الآن، والفيريتين يبيّن المخزون. باقة فقر الدم تجمع صورة الدم وفحوصات الحديد."],
       },
       en: {
+        bookingLabel: "Book iron and ferritin tests",
         title: "Iron and ferritin tests at home",
         metaTitle: "Ferritin test price at home in Amman | Curevie",
         metaDescription: "Prices of iron, ferritin and the anaemia package, with sample collection at home in Amman and Zarqa.",
@@ -737,12 +782,14 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["diabetes-tests", "liver-function"],
     copy: {
       ar: {
+        bookingLabel: "احجز فحص الدهون",
         title: "فحص الكولسترول والدهون من البيت",
         metaTitle: "سعر فحص الدهون والكولسترول من البيت | كيورفي",
         metaDescription: "أسعار ملف الدهون وفحص الكولسترول الكلي والنافع والضار والدهون الثلاثية، مع سحب العينة من البيت.",
         intro: ["ملف الدهون يجمع الفحوصات الأربعة ويشمل زيارة السحب. ويمكن طلب أي فحص وحده إذا كان هذا ما طلبه الطبيب."],
       },
       en: {
+        bookingLabel: "Book a lipid profile",
         title: "Cholesterol and lipid tests at home",
         metaTitle: "Lipid profile price at home in Amman | Curevie",
         metaDescription: "Prices of the lipid profile, total cholesterol, HDL, LDL and triglycerides, with sample collection at home.",
@@ -764,12 +811,14 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["uric-acid", "diabetes-tests"],
     copy: {
       ar: {
+        bookingLabel: "احجز فحوصات وظائف الكلى",
         title: "فحص وظائف الكلى من البيت",
         metaTitle: "سعر فحص وظائف الكلى من البيت | كيورفي",
         metaDescription: "أسعار وظائف الكلى (KFT) والكرياتينين واليوريا وأملاح الدم، مع سحب العينة من البيت في عمّان والزرقاء.",
         intro: ["يوجد باقتان للكلى: السريعة والموسّعة التي تضيف الأملاح والكالسيوم وحمض اليوريك. ويمكن طلب الكرياتينين أو اليوريا وحدهما."],
       },
       en: {
+        bookingLabel: "Book kidney function tests",
         title: "Kidney function tests at home",
         metaTitle: "Kidney function test price at home | Curevie",
         metaDescription: "Prices of kidney function tests (KFT), creatinine, urea and electrolytes, with sample collection at home in Amman and Zarqa.",
@@ -789,12 +838,14 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["hepatitis-tests", "lipid-profile"],
     copy: {
       ar: {
+        bookingLabel: "احجز فحوصات وظائف الكبد",
         title: "فحص وظائف الكبد من البيت",
         metaTitle: "سعر فحص وظائف الكبد من البيت | كيورفي",
         metaDescription: "أسعار وظائف الكبد (LFT) وإنزيمات ALT وAST وGGT، مع سحب العينة من البيت في عمّان والزرقاء.",
         intro: ["باقة وظائف الكبد فيها خمسة فحوصات وتشمل زيارة السحب. ويمكن طلب إنزيم واحد إذا كان الطبيب يتابعه وحده."],
       },
       en: {
+        bookingLabel: "Book liver function tests",
         title: "Liver function tests at home",
         metaTitle: "Liver function test price at home | Curevie",
         metaDescription: "Prices of liver function tests (LFT), ALT, AST and GGT, with sample collection at home in Amman and Zarqa.",
@@ -809,12 +860,14 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["cbc"],
     copy: {
       ar: {
+        bookingLabel: "احجز فحص جرثومة المعدة",
         title: "فحص جرثومة المعدة من البيت",
         metaTitle: "سعر فحص جرثومة المعدة من البيت | كيورفي",
         metaDescription: "سعر فحص جرثومة المعدة بعينة براز أو بفحص الأجسام المضادة في الدم، من البيت في عمّان والزرقاء.",
         intro: ["يوجد فحصان: واحد يبحث عن الجرثومة نفسها في عينة براز، وواحد يبحث عن الأجسام المضادة في الدم. اختر ما كتبه الطبيب، واسأله عن أدوية المعدة التي تأخذها قبل الفحص."],
       },
       en: {
+        bookingLabel: "Book an H. pylori test",
         title: "H. pylori test at home",
         metaTitle: "H. pylori test price at home in Amman | Curevie",
         metaDescription: "The price of an H. pylori stool test or blood antibody test, from home in Amman and Zarqa.",
@@ -829,12 +882,14 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["fertility-hormones", "cbc"],
     copy: {
       ar: {
+        bookingLabel: "احجز فحص الحمل بالدم",
         title: "فحص الحمل بالدم من البيت (Beta-hCG)",
         metaTitle: "سعر فحص الحمل بالدم من البيت | كيورفي",
         metaDescription: "سعر فحص هرمون الحمل في الدم (Beta-hCG) مع سحب العينة من البيت في عمّان والزرقاء.",
         intro: ["يختلف عن فحص البول المنزلي بأنه يعطي رقماً لمستوى الهرمون، ويستعمله الطبيب للمتابعة في بداية الحمل."],
       },
       en: {
+        bookingLabel: "Book a pregnancy blood test",
         title: "Blood pregnancy test at home (Beta-hCG)",
         metaTitle: "Blood pregnancy test price at home | Curevie",
         metaDescription: "The price of the pregnancy hormone blood test (Beta-hCG) with sample collection at home in Amman and Zarqa.",
@@ -849,12 +904,14 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["pregnancy-blood-test", "thyroid-tests"],
     copy: {
       ar: {
+        bookingLabel: "احجز فحص هرمونات FSH وLH",
         title: "فحص هرمونات FSH وLH من البيت",
         metaTitle: "سعر فحص FSH وLH من البيت | كيورفي",
         metaDescription: "أسعار فحص هرموني FSH وLH مع سحب العينة من البيت في عمّان والزرقاء.",
         intro: ["يُطلب الفحصان معاً غالباً. قد يحدد الطبيب يوماً معيناً من الدورة للسحب، فاختر موعد الزيارة حسب ذلك."],
       },
       en: {
+        bookingLabel: "Book FSH and LH tests",
         title: "FSH and LH hormone tests at home",
         metaTitle: "FSH and LH test price at home | Curevie",
         metaDescription: "Prices of the FSH and LH hormone tests with sample collection at home in Amman and Zarqa.",
@@ -869,12 +926,14 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["liver-function", "cbc"],
     copy: {
       ar: {
+        bookingLabel: "احجز فحوصات التهاب الكبد",
         title: "فحص التهاب الكبد ب وج من البيت",
         metaTitle: "سعر فحص التهاب الكبد من البيت | كيورفي",
         metaDescription: "أسعار فحص التهاب الكبد ب (HBsAg) والتهاب الكبد ج (Anti-HCV) مع سحب العينة من البيت في عمّان والزرقاء.",
         intro: ["يُطلب الفحصان كثيراً قبل العمليات أو الزواج أو العمل. تأكد من الجهة التي تطلب النتيجة أي فحص تريد بالضبط."],
       },
       en: {
+        bookingLabel: "Book hepatitis B and C tests",
         title: "Hepatitis B and C tests at home",
         metaTitle: "Hepatitis test price at home in Amman | Curevie",
         metaDescription: "Prices of hepatitis B (HBsAg) and hepatitis C (Anti-HCV) tests with sample collection at home in Amman and Zarqa.",
@@ -889,12 +948,14 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["cbc", "vitamin-d"],
     copy: {
       ar: {
+        bookingLabel: "احجز فحص البروستاتا",
         title: "فحص البروستاتا (PSA) من البيت",
         metaTitle: "سعر فحص PSA من البيت في عمّان | كيورفي",
         metaDescription: "سعر فحص PSA للبروستاتا مع سحب العينة من البيت في عمّان والزرقاء، وباقة صحة الرجال.",
         intro: ["النتيجة رقم يقرأه الطبيب مع العمر والتاريخ الطبي، فجهّز أي نتيجة PSA سابقة للمقارنة."],
       },
       en: {
+        bookingLabel: "Book a PSA test",
         title: "Prostate test (PSA) at home",
         metaTitle: "PSA test price at home in Amman | Curevie",
         metaDescription: "The price of a PSA prostate test with sample collection at home in Amman and Zarqa, and the men's health package.",
@@ -909,12 +970,14 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["rheumatoid-factor", "kidney-function"],
     copy: {
       ar: {
+        bookingLabel: "احجز فحص حمض اليوريك",
         title: "فحص حمض اليوريك (النقرس) من البيت",
         metaTitle: "سعر فحص حمض اليوريك من البيت | كيورفي",
         metaDescription: "سعر فحص حمض اليوريك في الدم مع سحب العينة من البيت في عمّان والزرقاء.",
         intro: ["يمكن طلبه وحده، أو ضمن باقة الكلى الموسّعة إذا طلب الطبيب فحوصات الكلى معه."],
       },
       en: {
+        bookingLabel: "Book a uric acid test",
         title: "Uric acid (gout) test at home",
         metaTitle: "Uric acid test price at home | Curevie",
         metaDescription: "The price of a uric acid blood test with sample collection at home in Amman and Zarqa.",
@@ -929,12 +992,14 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["uric-acid", "cbc"],
     copy: {
       ar: {
+        bookingLabel: "احجز فحص الروماتيزم",
         title: "فحص الروماتيزم (RF) من البيت",
         metaTitle: "سعر فحص الروماتيزم من البيت | كيورفي",
         metaDescription: "سعر فحص عامل الروماتويد (RF) مع سحب العينة من البيت في عمّان والزرقاء، وباقة العظام والروماتيزم.",
         intro: ["إذا طلب الطبيب أكثر من فحص للمفاصل، انظر إلى باقة العظام والروماتيزم ومحتوياتها قبل أن تختار."],
       },
       en: {
+        bookingLabel: "Book a rheumatoid factor test",
         title: "Rheumatoid factor (RF) test at home",
         metaTitle: "Rheumatoid factor test price at home | Curevie",
         metaDescription: "The price of a rheumatoid factor (RF) test with sample collection at home in Amman and Zarqa, and the bones and rheumatism package.",
@@ -949,12 +1014,14 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["vitamin-d", "kidney-function"],
     copy: {
       ar: {
+        bookingLabel: "احجز فحص الكالسيوم",
         title: "فحص الكالسيوم في الدم من البيت",
         metaTitle: "سعر فحص الكالسيوم من البيت | كيورفي",
         metaDescription: "سعر فحص الكالسيوم في الدم مع سحب العينة من البيت في عمّان والزرقاء، وباقة هشاشة العظام.",
         intro: ["يمكن طلبه وحده، أو ضمن باقة هشاشة العظام التي تجمع فحوصات العظام في سحبة واحدة."],
       },
       en: {
+        bookingLabel: "Book a calcium test",
         title: "Blood calcium test at home",
         metaTitle: "Calcium test price at home in Amman | Curevie",
         metaDescription: "The price of a blood calcium test with sample collection at home in Amman and Zarqa, and the osteoporosis package.",
@@ -969,6 +1036,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     related: ["vitamin-d", "thyroid-tests", "lipid-profile"],
     copy: {
       ar: {
+        bookingLabel: "احجز فحصاً شاملاً",
         title: "فحص شامل من البيت",
         metaTitle: "باقة فحص شامل من البيت: السعر والمحتوى | كيورفي",
         metaDescription: "باقات الفحص الشامل والفحص العام مع سحب العينة من البيت في عمّان والزرقاء، ومحتويات كل باقة وسعرها.",
@@ -978,6 +1046,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
         ],
       },
       en: {
+        bookingLabel: "Book a full check-up",
         title: "Full check-up blood tests at home",
         metaTitle: "Full check-up package at home: price and tests | Curevie",
         metaDescription: "Comprehensive and general check-up packages with sample collection at home in Amman and Zarqa, with what each contains and its price.",

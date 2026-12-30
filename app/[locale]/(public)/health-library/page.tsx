@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Breadcrumbs, LinkGrid, PageIntro, PageShell } from "@/components/public/PublicBlocks";
 import { StructuredData } from "@/components/seo/StructuredData";
+import { VisitActions } from "@/components/public/VisitActions";
 import type { AppLocale } from "@/i18n";
 import { buildLocalizedPath, buildPublicPageMetadata } from "@/lib/seo";
 import { buildOrganizationSchema } from "@/lib/seo-content";
@@ -52,7 +53,7 @@ export default async function HealthLibraryPage({ params }: HealthLibraryPagePro
       {articles.length ? (
         <ul className="mt-10 grid gap-4 md:grid-cols-2">
           {articles.map((article) => (
-            <li key={article.slug} className="rounded-2xl border border-brand-border bg-white p-6">
+            <li key={article.slug} className="flex min-w-0 flex-col rounded-2xl border border-brand-border bg-white p-6">
               <h2 className="text-lg font-bold leading-8">
                 <Link
                   href={buildLocalizedPath(locale, `/health-library/${article.slug}`)}
@@ -64,10 +65,11 @@ export default async function HealthLibraryPage({ params }: HealthLibraryPagePro
               <p className="mt-2 text-[15px] leading-7 text-brand-secondary">
                 {isArabic ? article.summary_ar : article.summary_en}
               </p>
+              <VisitActions category={article.service_slug} compact />
             </li>
           ))}
         </ul>
-      ) : null}
+      ) : <VisitActions />}
       <LinkGrid
         title={isArabic ? "خدماتنا" : "Our services"}
         links={[

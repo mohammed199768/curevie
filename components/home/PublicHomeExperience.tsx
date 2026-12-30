@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -20,8 +20,8 @@ import {
   Shield,
   Stethoscope,
 } from "lucide-react";
-import { PrelaunchInlineNotice, PrelaunchNoticeDialog } from "@/components/shared/PrelaunchNotice";
-import { onGuestRequestDialogOpen } from "@/lib/analytics";
+import { PrelaunchInlineNotice } from "@/components/shared/PrelaunchNotice";
+import { VisitActions } from "@/components/public/VisitActions";
 import { BOOKINGS_ENABLED } from "@/lib/launch";
 import { usePublicCategorySummary } from "@/lib/use-public-category-summary";
 import { useBookingStore } from "@/lib/stores/booking.store";
@@ -52,9 +52,7 @@ export function PublicHomeExperience() {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const workflowRef = useRef<HTMLElement | null>(null);
   const servicesRef = useRef<HTMLDivElement | null>(null);
-  const [guestRequestOpen, setGuestRequestOpen] = useState(false);
   // The booking popup is mounted once for the whole site (GlobalBookVisit); load it with the home page.
-  const setBookVisitOpen = useBookingStore((state) => state.setBookVisitOpen);
   const wantBookVisit = useBookingStore((state) => state.wantBookVisit);
   useEffect(() => wantBookVisit(), [wantBookVisit]);
 
@@ -365,28 +363,8 @@ export function PublicHomeExperience() {
         ]),
   ];
 
-  const openHomeRequestDialog = () => {
-    // Once ordering is live, a step-by-step popup picks the care type and the visit (and, for guests,
-    // checks the phone and the ID and sends the order).
-    if (BOOKINGS_ENABLED) {
-      setBookVisitOpen(true);
-      return;
-    }
-
-    if (!guestRequestOpen) {
-      onGuestRequestDialogOpen({
-        service_slug: "medical-visits",
-        locale,
-      });
-    }
-
-    setGuestRequestOpen(true);
-  };
-
-
   return (
-    <>
-      <div ref={rootRef} className="overflow-hidden bg-[#f5f8f6] text-slate-950">
+    <div ref={rootRef} className="overflow-hidden bg-[#f5f8f6] text-slate-950">
       <section className="relative isolate overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(134,171,98,0.18),transparent_28%),radial-gradient(circle_at_82%_18%,rgba(16,77,73,0.26),transparent_24%),linear-gradient(180deg,#f5f8f6_0%,#f2f6f4_42%,#fbfcfa_100%)]" />
         <div className="absolute inset-x-0 top-0 h-px bg-white/70" />
@@ -497,22 +475,9 @@ export function PublicHomeExperience() {
                 )}
               </div>
 
-              <div data-hero-actions className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-                <button
-                  type="button"
-                  onClick={openHomeRequestDialog}
-                  className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#104d49] px-6 text-sm font-semibold text-white transition hover:bg-[#304a43] hover:shadow-[0_8px_32px_-8px_rgba(16,77,73,0.4)] sm:w-auto"
-                >
-                  {BOOKINGS_ENABLED ? t("hero.requestCtaLive") : t("hero.requestCta")}
-                </button>
-                <Link
-                  href={`/${locale}/register`}
-                  className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-[#104d49]/12 bg-white/88 px-6 text-center text-sm font-semibold text-[#104d49] transition hover:bg-white sm:w-auto"
-                >
-                  {t("hero.secondaryCta")}
-                </Link>
+              <VisitActions>
                 <ReelTrigger reel="howToOrder" label={tReels("heroLabel")} hint={tReels("heroHint")} className="w-full sm:w-auto" />
-              </div>
+              </VisitActions>
               {BOOKINGS_ENABLED ? null : <PrelaunchInlineNotice className="mt-5 max-w-2xl" />}
 
             </div>
@@ -687,15 +652,6 @@ export function PublicHomeExperience() {
         </div>
       </section>
 
-      </div>
-
-
-      {BOOKINGS_ENABLED ? null : (
-        <PrelaunchNoticeDialog
-          open={guestRequestOpen}
-          onOpenChange={setGuestRequestOpen}
-        />
-      )}
-    </>
+    </div>
   );
 }

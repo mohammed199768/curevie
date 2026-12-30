@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { ForwardChevron } from "@/components/app/ui";
+import { VisitActions } from "@/components/public/VisitActions";
 import { LabPackages } from "@/components/lab/LabPackages";
 import { LabFeeNote, LabTestBrowser } from "@/components/lab/LabTestBrowser";
 import { Button } from "@/components/ui/button";
@@ -335,22 +336,12 @@ export function PublicServiceCategoryExplorer({
                   {categorySubtitle}
                 </p>
 
-                <div className="mt-8 flex flex-col gap-3 md:flex-row md:flex-wrap">
-                  <Button
-                    type="button"
-                    className="min-h-12 rounded-full border border-white/14 px-6 text-sm font-semibold text-[#0b2f2c] hover:opacity-90"
-                    style={{ backgroundColor: category.theme.accent }}
-                    onClick={openGuestRequestDialog}
-                    disabled={!canOpenGuestRequest}
-                  >
-                    {startRequestLabel}
-                  </Button>
-                  <Button asChild variant="outline" className="min-h-12 rounded-full border-white/15 bg-white/10 px-6 text-sm font-semibold text-white hover:bg-white/15">
-                    <Link href={secondaryHref}>
-                      {isAuthenticated ? t("actions.goToDashboard") : t("actions.createAccount")}
-                    </Link>
-                  </Button>
-                </div>
+                <VisitActions category={slug} comingSoon={categoryComingSoon} />
+                {isAuthenticated || selectedEntries.length > 0 ? (
+                  <Link href={secondaryHref} className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-white underline underline-offset-4">
+                    {isAuthenticated ? t("actions.goToDashboard") : t("actions.createAccount")}
+                  </Link>
+                ) : null}
                 {categoryComingSoon ? (
                   <p className="mt-5 w-fit rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm font-medium text-white">
                     {tSoon("categoryNote")}

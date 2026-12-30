@@ -3,6 +3,7 @@ import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Breadcrumbs, EmergencyNote, LinkGrid, PageIntro, PageShell, SectionTitle } from "@/components/public/PublicBlocks";
 import { StructuredData } from "@/components/seo/StructuredData";
+import { VisitActions } from "@/components/public/VisitActions";
 import type { AppLocale } from "@/i18n";
 import { buildLocalizedPath, buildPublicPageMetadata } from "@/lib/seo";
 import { buildArticleSchema, buildOrganizationSchema, getServiceCategorySeoContent } from "@/lib/seo-content";
@@ -108,6 +109,7 @@ export default async function HealthArticlePage({ params }: HealthArticlePagePro
             </div>
           </dl>
         </PageIntro>
+        <VisitActions category={article.service_slug} />
         <div className="mt-8 max-w-3xl space-y-4 text-base leading-8 text-brand-ink">
           <ArticleBody text={isArabic ? article.body_ar : article.body_en} />
         </div>

@@ -16,6 +16,7 @@ export interface HealthArticleSummary {
   summary_en: string;
   updated_at: string;
   published_at: string;
+  service_slug: PublicServiceCategorySlug | null;
 }
 
 export interface HealthArticle extends HealthArticleSummary {
@@ -26,7 +27,15 @@ export interface HealthArticle extends HealthArticleSummary {
   reviewer_name: string;
   reviewer_title: string;
   reviewed_at: string;
-  service_slug: PublicServiceCategorySlug | null;
+}
+
+// The article editor still calls the care programs category "packages".
+type Published<T extends HealthArticleSummary> = Omit<T, "service_slug"> & {
+  service_slug: PublicServiceCategorySlug | "packages" | null;
+};
+
+function articleCategory(slug: Published<HealthArticleSummary>["service_slug"]) {
+  return slug === "packages" ? "care-programs" : slug;
 }
 
 async function get<T>(path: string): Promise<T | null> {
@@ -42,13 +51,16 @@ async function get<T>(path: string): Promise<T | null> {
 /** Empty when the server does not have the library yet, or while building without the server. */
 export const fetchPublishedArticles = cache(async (): Promise<HealthArticleSummary[]> => {
   try {
-    return (await get<HealthArticleSummary[]>("/health-articles")) ?? [];
+    const articles = await get<Published<HealthArticleSummary>[]>("/health-articles");
+    return (articles ?? []).map((article) => ({ ...article, service_slug: articleCategory(article.service_slug) }));
   } catch (error) {
     if (process.env.NODE_ENV === "production" && process.env.NEXT_PHASE !== "phase-production-build") throw error;
     return [];
   }
 });
 
-export const fetchArticle = cache((slug: string) =>
-  /^[a-z0-9-]{3,100}$/.test(slug) ? get<HealthArticle>(`/health-articles/${slug}`) : Promise.resolve(null),
-);
+export const fetchArticle = cache(async (slug: string): Promise<HealthArticle | null> => {
+  if (!/^[a-z0-9-]{3,100}$/.test(slug)) return null;
+  const article = await get<Published<HealthArticle>>(`/health-articles/${slug}`);
+  return article ? { ...article, service_slug: articleCategory(article.service_slug) } : null;
+});

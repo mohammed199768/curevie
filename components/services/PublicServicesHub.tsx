@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { VisitActions } from "@/components/public/VisitActions";
 import { Breadcrumbs, EmergencyNote, FaqSection, LinkGrid, PageIntro, PageShell } from "@/components/public/PublicBlocks";
 import { formatCurrency } from "@/lib/formatting";
 import {
@@ -34,7 +35,7 @@ export function PublicServicesHub({ locale, catalog }: { locale: SeoLocale; cata
           const topics = comingSoon ? [] : listLiveTopics(catalog, category.slug);
 
           return (
-            <section key={category.slug} className="flex flex-col rounded-2xl border border-brand-border bg-white p-6">
+            <section key={category.slug} className="flex min-w-0 flex-col rounded-2xl border border-brand-border bg-white p-6">
               <h2 className="text-xl font-bold leading-8">
                 <Link prefetch={false} href={href} className="text-brand-primary underline-offset-4 hover:underline">
                   {copy.shortName}
@@ -67,6 +68,7 @@ export function PublicServicesHub({ locale, catalog }: { locale: SeoLocale; cata
                   ))}
                 </ul>
               ) : null}
+              <VisitActions category={category.slug} compact comingSoon={comingSoon} />
             </section>
           );
         })}

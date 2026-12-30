@@ -10,6 +10,7 @@ import {
   SectionTitle,
 } from "@/components/public/PublicBlocks";
 import { PriceCards } from "@/components/public/PriceCards";
+import { VisitActions } from "@/components/public/VisitActions";
 import { StructuredData } from "@/components/seo/StructuredData";
 import type { AppLocale } from "@/i18n";
 import { formatCurrency } from "@/lib/formatting";
@@ -94,6 +95,7 @@ export default async function ServiceTopicPage({ params }: ServiceTopicPageProps
         ]}
       />
       <PageIntro title={copy.title} paragraphs={copy.intro} />
+      <VisitActions category={topic.category} label={copy.bookingLabel} />
 
       {entries.length ? (
         <section className="mt-10">

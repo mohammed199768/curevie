@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Breadcrumbs, LinkGrid, PageIntro, PageShell, SectionTitle } from "@/components/public/PublicBlocks";
 import { StructuredData } from "@/components/seo/StructuredData";
+import { VisitActions } from "@/components/public/VisitActions";
 import type { AppLocale } from "@/i18n";
 import { formatCurrency } from "@/lib/formatting";
 import { mapLabGroup, mapLabTest } from "@/lib/lab-catalog";
@@ -87,9 +88,10 @@ export default async function LabPriceListPage({ params }: LabPriceListPageProps
             {isArabic ? "حُدّثت الأسعار من النظام في" : "Prices read from our system on"} {updated}
           </p>
         ) : null}
+        <VisitActions category="lab-diagnostics" />
         <Link
           href={labHref}
-          className="mt-6 inline-flex min-h-12 items-center rounded-full bg-brand-primary px-7 text-sm font-semibold text-white transition hover:opacity-90"
+          className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-brand-primary underline underline-offset-4"
         >
           {isArabic ? "ابحث عن فحص واطلبه" : "Find a test and order it"}
         </Link>
