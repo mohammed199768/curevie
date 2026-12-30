@@ -5,13 +5,13 @@ import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { AppProviders } from "@/components/providers/AppProviders";
-import { locales } from "@/i18n";
-import { BASE_SEO_KEYWORDS, DEFAULT_SITE_DESCRIPTION, DEFAULT_SITE_TITLE } from "@/lib/seo";
+import { defaultLocale, locales } from "@/i18n";
+import { pickPublicMessages } from "@/lib/public-messages";
+import { DEFAULT_SITE_DESCRIPTION, DEFAULT_SITE_TITLE } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: DEFAULT_SITE_TITLE,
   description: DEFAULT_SITE_DESCRIPTION,
-  keywords: [...BASE_SEO_KEYWORDS],
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
@@ -19,8 +19,8 @@ export const metadata: Metadata = {
     title: "كيورفي",
   },
   icons: {
-    icon: "/icon.png",
-    shortcut: "/icon.png",
+    icon: "/pwa-192.png",
+    shortcut: "/pwa-192.png",
     apple: "/apple-touch-icon.png",
   },
 };
@@ -44,6 +44,9 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
   const { locale } = params;
 
   if (!hasLocale(locales, locale)) {
+    // The root layout reads the locale too. Without one it falls back to the request headers, which a static
+    // route may not do, and the visitor gets a 500 instead of a 404 (for example on /unknown-file.txt).
+    setRequestLocale(defaultLocale);
     notFound();
   }
 
@@ -58,7 +61,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
       dir={locale === "ar" ? "rtl" : "ltr"}
       className="min-h-screen"
     >
-      <NextIntlClientProvider locale={locale} messages={messages}>
+      <NextIntlClientProvider locale={locale} messages={pickPublicMessages(messages)}>
         <AppProviders>{children}</AppProviders>
       </NextIntlClientProvider>
     </div>

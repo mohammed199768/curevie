@@ -27,6 +27,8 @@ export function Footer({ locale }: FooterProps) {
   const tConsent = useTranslations("consent");
   const quickLinks = [
     { href: `/${locale}`, label: tNav("home") },
+    { href: `/${locale}/how-it-works`, label: tFooter("howItWorks") },
+    { href: `/${locale}/coverage`, label: tFooter("coverage") },
     { href: `/${locale}/about`, label: tNav("about") },
     { href: `/${locale}/contact`, label: tNav("contact") },
     { href: `/${locale}/privacy`, label: tConsent("privacy_policy") },
@@ -34,10 +36,14 @@ export function Footer({ locale }: FooterProps) {
   ] as const;
 
   const serviceLinks = [
+    { href: `/${locale}/services`, label: tFooter("allServices") },
     { href: `/${locale}/services/medical-visits`, label: tHome("categories.medicalVisits.title") },
+    { href: `/${locale}/services/home-nursing`, label: tHome("categories.nursingCare.title") },
     { href: `/${locale}/services/imaging`, label: tHome("categories.imaging.title") },
     { href: `/${locale}/services/lab-diagnostics`, label: tHome("categories.labDiagnostics.title") },
     { href: `/${locale}/services/care-programs`, label: tHome("categories.carePrograms.title") },
+    { href: `/${locale}/services/physical-therapy`, label: tHome("categories.physicalTherapy.title") },
+    { href: `/${locale}/services/occupational-therapy`, label: tHome("categories.occupationalTherapy.title") },
   ] as const;
 
   const socialLinks = [
@@ -57,8 +63,8 @@ export function Footer({ locale }: FooterProps) {
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-5">
           {/* Brand & Social */}
           <div className="lg:col-span-2">
-            <Link href={`/${locale}`} className="inline-flex items-center transition-opacity hover:opacity-80">
-              <Image src="/3.png" alt="Curevie" width={100} height={32} className="object-contain" />
+            <Link prefetch={false} href={`/${locale}`} className="inline-flex items-center transition-opacity hover:opacity-80">
+              <Image src="/3.png" alt={locale === "ar" ? "كيورفي" : "Curevie"} width={100} height={32} className="object-contain" />
             </Link>
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-white/70">
               {tFooter("description")}
@@ -68,6 +74,7 @@ export function Footer({ locale }: FooterProps) {
                 const Icon = row.icon;
                 return (
                   <Link
+                    prefetch={false}
                     key={row.label}
                     href={row.href}
                     target="_blank"
@@ -92,6 +99,7 @@ export function Footer({ locale }: FooterProps) {
               {quickLinks.map((item) => (
                 <li key={item.href}>
                   <Link
+                    prefetch={false}
                     href={item.href}
                     className="text-sm text-white/70 transition-colors hover:text-white"
                   >
@@ -111,6 +119,7 @@ export function Footer({ locale }: FooterProps) {
               {serviceLinks.map((item) => (
                 <li key={item.href}>
                   <Link
+                    prefetch={false}
                     href={item.href}
                     className="text-sm text-white/70 transition-colors hover:text-white"
                   >
@@ -132,6 +141,7 @@ export function Footer({ locale }: FooterProps) {
                 return (
                   <li key={item.href}>
                     <Link
+                      prefetch={false}
                       href={item.href}
                       target={item.href.startsWith("http") ? "_blank" : undefined}
                       rel={item.href.startsWith("http") ? "noreferrer" : undefined}

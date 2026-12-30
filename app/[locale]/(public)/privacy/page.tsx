@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PrivacyPolicyExperience } from "@/components/legal/PrivacyPolicyExperience";
 import type { AppLocale } from "@/i18n";
-import { BASE_SEO_KEYWORDS, buildPublicPageMetadata } from "@/lib/seo";
+import { buildPublicPageMetadata } from "@/lib/seo";
 
 interface PrivacyPolicyPageProps {
   params: {
@@ -18,7 +18,6 @@ export function generateMetadata({ params }: PrivacyPolicyPageProps): Metadata {
       params.locale === "ar"
         ? "اقرأ سياسة الخصوصية في كيورفي وكيفية التعامل مع بيانات المرضى ومعلومات خدمات الرعاية الطبية المنزلية في الأردن."
         : "Read Curevie's privacy policy, data handling terms, and patient information commitments for home healthcare services in Jordan.",
-    keywords: [...BASE_SEO_KEYWORDS, "privacy policy", "سياسة الخصوصية", "curevie privacy"],
   });
 }
 

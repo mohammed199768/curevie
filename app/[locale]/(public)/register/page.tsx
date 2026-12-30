@@ -4,7 +4,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -56,7 +55,6 @@ export default function RegisterPage() {
   const t = useTranslations("auth");
   const tApp = useTranslations("app.auth");
   const locale = useLocale();
-  const searchParams = useSearchParams();
   const { register } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
 
@@ -96,7 +94,7 @@ export default function RegisterPage() {
         <form
           className="space-y-7"
           onSubmit={form.handleSubmit(async (values) => {
-            const redirectPath = getSafeRedirectPath(searchParams.get("redirect"));
+            const redirectPath = getSafeRedirectPath(new URLSearchParams(window.location.search).get("redirect"));
             try { // FIX: F12 - catch backend registration failures so field errors can be surfaced inline.
               await register({
                 full_name: values.full_name,

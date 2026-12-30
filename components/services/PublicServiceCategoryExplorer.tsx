@@ -1,10 +1,8 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { motion } from "framer-motion";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -26,7 +24,6 @@ import { ForwardChevron } from "@/components/app/ui";
 import { LabPackages } from "@/components/lab/LabPackages";
 import { LabFeeNote, LabTestBrowser } from "@/components/lab/LabTestBrowser";
 import { Button } from "@/components/ui/button";
-import { GuestServiceRequestDialog } from "@/components/services/GuestServiceRequestDialog";
 import { PrelaunchInlineNotice, PrelaunchNoticeDialog } from "@/components/shared/PrelaunchNotice";
 import { MAX_CASE_ITEMS } from "@/lib/api/cases";
 import { useLabHomeVisitFee } from "@/lib/api/settings";
@@ -60,6 +57,12 @@ import {
 import { AppPreloader } from "@/components/shared/AppPreloader";
 import { onGuestRequestDialogOpen, onServiceCategoryView } from "@/lib/analytics";
 
+// The order form is large and most visitors only read the page, so it is fetched when it is first opened.
+const GuestServiceRequestDialog = dynamic(
+  () => import("@/components/services/GuestServiceRequestDialog").then((module) => module.GuestServiceRequestDialog),
+  { ssr: false },
+);
+
 const categoryIcons = {
   medicalVisits: Stethoscope,
   nursingCare: Heart,
@@ -82,7 +85,14 @@ const categoryTitleFallbacks: Record<PublicServiceCategoryTranslationKey, string
   carePrograms: "Care Programs",
 };
 const INCLUDED_SERVICES_PREVIEW = 3;
-export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCategorySlug }) {
+export function PublicServiceCategoryExplorer({
+  slug,
+  labHomeVisitFee,
+}: {
+  slug: PublicServiceCategorySlug;
+  /** The fee the server rendered with; the browser refreshes it on its own. */
+  labHomeVisitFee?: number;
+}) {
   const locale = useLocale();
   const t = useTranslations("serviceExplorer");
   const tExplorer = useTranslations("serviceExplorer");
@@ -107,7 +117,7 @@ export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCat
   const analyticsServiceKind = getPublicServiceCategoryAnalyticsKind(slug);
   // Lab tests are browsed as a tree, a few at a time; the full-category download is never used for them.
   const isLabCatalog = BOOKINGS_ENABLED && category?.serviceKind === "LAB";
-  const labFee = useLabHomeVisitFee();
+  const labFee = useLabHomeVisitFee(labHomeVisitFee);
   const labPackagesCategoryId = isLabCatalog ? category?.packagesCategoryId : undefined;
   // Same query as the packages section (shared cache): the fee note only mentions packages when there are some.
   const labPackagesQuery = useQuery({
@@ -117,9 +127,9 @@ export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCat
     staleTime: 10 * 60 * 1000,
   });
   const hasLabPackages = Boolean(labPackagesQuery.data?.length);
-  const rootRef = useRef<HTMLDivElement | null>(null);
   const labSectionRef = useRef<HTMLElement | null>(null);
   const [guestRequestOpen, setGuestRequestOpen] = useState(false);
+  const [guestRequestLoaded, setGuestRequestLoaded] = useState(false);
   const [selectedEntryIds, setSelectedEntryIds] = useState<Set<string>>(() => new Set());
   // Copies of the picked entries, so picks made in another category or on another lab page still reach the order.
   const [selectedCache, setSelectedCache] = useState<SelectedEntryMap>({});
@@ -209,48 +219,6 @@ export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCat
     }
   };
 
-  useLayoutEffect(() => {
-    if (typeof window === "undefined") return undefined;
-
-    gsap.registerPlugin(ScrollTrigger);
-
-    const context = gsap.context(() => {
-      const heroBadge = rootRef.current?.querySelector("[data-explorer-hero-badge]");
-      const heroTitle = rootRef.current?.querySelector("[data-explorer-hero-title]");
-      const heroCopy = rootRef.current?.querySelector("[data-explorer-hero-copy]");
-      const heroActions = Array.from(rootRef.current?.querySelectorAll("[data-explorer-hero-actions] > *") || []);
-      const heroNav = rootRef.current?.querySelector("[data-explorer-hero-nav]");
-      const catalogGrid = rootRef.current?.querySelector("[data-catalog-grid]");
-      const catalogCards = Array.from(rootRef.current?.querySelectorAll("[data-catalog-card]") || []);
-
-      if (heroBadge || heroTitle || heroCopy || heroActions.length || heroNav) {
-        const timeline = gsap.timeline({ defaults: { ease: "power3.out", duration: 0.85 } });
-
-        if (heroBadge) timeline.from(heroBadge, { y: 22, autoAlpha: 0 });
-        if (heroTitle) timeline.from(heroTitle, { y: 32, autoAlpha: 0 }, "-=0.45");
-        if (heroCopy) timeline.from(heroCopy, { y: 28, autoAlpha: 0 }, "-=0.45");
-        if (heroActions.length) timeline.from(heroActions, { y: 18, autoAlpha: 0, stagger: 0.08 }, "-=0.4");
-        if (heroNav) timeline.from(heroNav, { y: 18, autoAlpha: 0 }, "-=0.4");
-      }
-
-      if (catalogGrid && catalogCards.length) {
-        gsap.from(catalogCards, {
-          y: 46,
-          autoAlpha: 0,
-          stagger: 0.08,
-          duration: 0.85,
-          ease: "power3.out",
-          scrollTrigger: {
-            trigger: catalogGrid,
-            start: "top 80%",
-          },
-        });
-      }
-    }, rootRef);
-
-    return () => context.revert();
-  }, [slug]);
-
   useEffect(() => {
     if (!analyticsServiceKind) {
       return;
@@ -314,12 +282,12 @@ export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCat
       });
     }
 
+    setGuestRequestLoaded(true);
     setGuestRequestOpen(true);
   };
 
   return (
     <div
-      ref={rootRef}
       className="min-h-screen bg-[#f8f6ef] pb-16 text-slate-950"
       style={{
         backgroundImage: `radial-gradient(circle at top left, ${category.theme.accent}18, transparent 20%), radial-gradient(circle at 88% 12%, ${category.theme.base}14, transparent 18%), linear-gradient(180deg, #f8f6ef 0%, #fbfcfa 46%, #f7faf8 100%)`,
@@ -341,7 +309,6 @@ export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCat
             <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-end lg:gap-8">
               <div className="relative z-10 min-w-0">
                 <div
-                  data-explorer-hero-badge
                   className={cn(
                     "inline-flex min-h-11 items-center gap-3 rounded-full border border-white/16 bg-white/10 px-4 py-2 text-white backdrop-blur",
                     heroBadgeClass,
@@ -353,9 +320,9 @@ export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCat
                   {t(`categories.${category.translationKey}.eyebrow`)}
                 </div>
 
-                <div data-explorer-hero-title className="mt-6 min-w-0 max-w-full">
+                <div className="mt-6 min-w-0 max-w-full">
                   <div className={cn("text-white", isArabic ? "text-xs font-medium normal-case tracking-normal" : "text-sm font-semibold uppercase tracking-[0.24em]")}>
-                    Curevie
+                    {isArabic ? "كيورفي" : "Curevie"}
                   </div>
                   <h1 className="type-section-title mt-4 max-w-full text-white">
                     {categoryTitle}
@@ -363,16 +330,15 @@ export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCat
                 </div>
 
                 <p
-                  data-explorer-hero-copy
                   className="mt-5 max-w-2xl whitespace-normal break-words text-sm leading-7 text-white md:text-base md:leading-8"
                 >
                   {categorySubtitle}
                 </p>
 
-                <div data-explorer-hero-actions className="mt-8 flex flex-col gap-3 md:flex-row md:flex-wrap">
+                <div className="mt-8 flex flex-col gap-3 md:flex-row md:flex-wrap">
                   <Button
                     type="button"
-                    className="min-h-12 rounded-full border border-white/14 px-6 text-sm font-semibold text-white hover:opacity-90"
+                    className="min-h-12 rounded-full border border-white/14 px-6 text-sm font-semibold text-[#0b2f2c] hover:opacity-90"
                     style={{ backgroundColor: category.theme.accent }}
                     onClick={openGuestRequestDialog}
                     disabled={!canOpenGuestRequest}
@@ -412,7 +378,6 @@ export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCat
                   />
 
                   <div
-                    data-explorer-hero-nav
                     dir={isArabic ? "rtl" : "ltr"}
                     className="overflow-x-auto scrollbar-hide [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-4 py-1.5"
                   >
@@ -490,7 +455,7 @@ export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCat
             />
           </section>
         ) : dataQuery.isLoading ? (
-          <section data-catalog-grid className="mt-8">
+          <section className="mt-8">
             <AppPreloader
               variant="page"
               title={categoryTitle}
@@ -523,7 +488,7 @@ export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCat
             <p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-slate-600">{t("empty.copy")}</p>
           </section>
         ) : (
-          <section data-catalog-grid className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <section className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {filteredEntries.map((entry) => {
               const isSelected = selectedEntryIds.has(entry.id);
               const isSelectable = !BOOKINGS_ENABLED || isOrderableCatalogEntry(entry);
@@ -531,15 +496,15 @@ export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCat
               const typeLabel = getCatalogEntryTypeLabel(entry, tOrders);
 
               return (
-                <motion.article
+                <article
                   key={entry.id}
-                  data-catalog-card
                   onClick={() => {
                     if (isSelectable) toggleEntry(entry);
                   }}
-                  whileHover={{ y: -7, scale: 1.008 }}
-                  transition={{ type: "spring", stiffness: 220, damping: 20 }}
-                  className={cn("h-full", isSelectable ? "cursor-pointer" : "cursor-default")}
+                  className={cn(
+                    "h-full transition-transform duration-200 motion-safe:hover:-translate-y-1.5",
+                    isSelectable ? "cursor-pointer" : "cursor-default",
+                  )}
                 >
                   <div
                     className="relative flex h-full min-h-[180px] flex-col overflow-hidden rounded-2xl border border-white bg-white"
@@ -572,9 +537,9 @@ export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCat
                         </span>
                       </div>
 
-                      <h3 className="min-h-[2.5rem] text-sm font-semibold leading-snug text-gray-800 line-clamp-2">
+                      <h2 className="min-h-[2.5rem] text-sm font-semibold leading-snug text-gray-800 line-clamp-2">
                         {entry.name}
-                      </h3>
+                      </h2>
 
                       {entry.type === "package" && entry.includedServices.length ? (
                         <div className="space-y-0.5 text-[11px] leading-4 text-gray-500">
@@ -636,7 +601,7 @@ export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCat
                       </button>
                     </div>
                   </div>
-                </motion.article>
+                </article>
               );
             })}
           </section>
@@ -718,7 +683,12 @@ export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCat
         </div>
       </div>
 
-      {BOOKINGS_ENABLED ? (
+      {!BOOKINGS_ENABLED ? (
+        <PrelaunchNoticeDialog
+          open={guestRequestOpen}
+          onOpenChange={handleGuestRequestOpenChange}
+        />
+      ) : guestRequestLoaded ? (
         <GuestServiceRequestDialog
           open={guestRequestOpen}
           onOpenChange={handleGuestRequestOpenChange}
@@ -729,12 +699,7 @@ export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCat
           categoryTheme={category.theme}
           onOrderCreated={clearSelection}
         />
-      ) : (
-        <PrelaunchNoticeDialog
-          open={guestRequestOpen}
-          onOpenChange={handleGuestRequestOpenChange}
-        />
-      )}
+      ) : null}
     </div>
   );
 }

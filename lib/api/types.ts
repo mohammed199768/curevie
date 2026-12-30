@@ -77,6 +77,8 @@ export interface ServiceItem {
   coming_soon?: boolean;
   category_name_ar?: string | null;
   category_name_en?: string | null;
+  /** Last change of the row (price, name, description...). */
+  updated_at?: string | null;
 }
 
 /** Catalog group (GET /services/categories), e.g. the lab groups "lab-blood", "lab-kidney". */
@@ -130,6 +132,7 @@ export interface PackageItem {
   items_total?: MoneyValue;
   /** items_total - total_cost, never negative. */
   savings?: MoneyValue;
+  updated_at?: string | null;
 }
 
 export interface NotificationItem {

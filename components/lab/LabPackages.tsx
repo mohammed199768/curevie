@@ -210,7 +210,7 @@ function LabPackageCard({
             </span>
           ))}
           {hidden > 0 ? (
-            <span className="rounded-lg bg-[#f1f5f3] px-2 py-1 text-[12.5px] font-semibold text-[#617672]">+{hidden}</span>
+            <span className="rounded-lg bg-[#f1f5f3] px-2 py-1 text-[12.5px] font-semibold text-[#51665f]">+{hidden}</span>
           ) : null}
         </div>
       )}

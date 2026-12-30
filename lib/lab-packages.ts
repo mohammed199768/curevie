@@ -38,13 +38,18 @@ function needsOf(item: PackageItem): LabPackageNeed[] {
   return LAB_PACKAGE_NEEDS.filter(({ pattern }) => pattern.test(names)).map(({ need }) => need);
 }
 
-/** Active lab packages, largest first (the full check-ups lead, the quick panels follow). */
-export async function fetchLabPackages(locale: string, categoryId: string): Promise<LabPackageEntry[]> {
-  const response = await packagesApi.listPublic({ page: 1, limit: 100, category_id: categoryId });
-  return normalizeListResponse<PackageItem>(response.data as ApiListResponse<PackageItem>)
-    .data.filter(isLabPackageItem)
+/** Lab packages as page entries, largest first (the full check-ups lead, the quick panels follow). */
+export function toLabPackageEntries(items: PackageItem[], locale: string): LabPackageEntry[] {
+  return items
+    .filter(isLabPackageItem)
     .map((item) => ({ ...(mapPackageEntry(item, locale) as LabPackageEntry), needs: needsOf(item) }))
     .sort((left, right) => right.servicesCount - left.servicesCount || (left.price ?? 0) - (right.price ?? 0));
+}
+
+/** Active lab packages of one admin category. */
+export async function fetchLabPackages(locale: string, categoryId: string): Promise<LabPackageEntry[]> {
+  const response = await packagesApi.listPublic({ page: 1, limit: 100, category_id: categoryId });
+  return toLabPackageEntries(normalizeListResponse<PackageItem>(response.data as ApiListResponse<PackageItem>).data, locale);
 }
 
 /**

@@ -61,7 +61,7 @@ export function AuthShell({
         <div className="pointer-events-none absolute -end-24 -top-24 h-72 w-72 rounded-full bg-white/5" />
         <div className="pointer-events-none absolute -bottom-32 -start-16 h-80 w-80 rounded-full bg-white/5" />
         <div className="relative max-w-md">
-          <h1 className="text-[40px] font-bold leading-tight">{tApp("headline")}</h1>
+          <p className="text-[40px] font-bold leading-tight">{tApp("headline")}</p>
           <p className="mt-4 text-[17px] leading-8 text-white/80">{tApp("subline")}</p>
         </div>
         <div className="relative flex justify-center">
@@ -106,7 +106,7 @@ export function AuthShell({
           <div className="w-full max-w-md">
             <div className="app-card rounded-[28px] p-5 shadow-[var(--app-shadow-lg)] sm:p-7">
               <div className="mb-6 hidden lg:block">
-                <h2 className="text-[28px] font-bold text-foreground">{title}</h2>
+                <h1 className="text-[28px] font-bold text-foreground">{title}</h1>
                 <p className="mt-1.5 text-[15px] leading-6 text-muted-foreground">{subtitle}</p>
               </div>
               {children}

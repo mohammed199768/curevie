@@ -1,95 +1,91 @@
 import Link from "next/link";
+import { Breadcrumbs, EmergencyNote, FaqSection, LinkGrid, PageIntro, PageShell } from "@/components/public/PublicBlocks";
+import { formatCurrency } from "@/lib/formatting";
 import {
+  buildCategoryCatalog,
+  isOrderableCatalogEntry,
   PUBLIC_SERVICE_CATEGORIES,
-  type PublicServiceCategorySlug,
 } from "@/lib/public-service-categories";
-import type { SeoLocale } from "@/lib/seo";
-import {
-  getServiceCategorySeoContent,
-  getServicesHubSeoContent,
-} from "@/lib/seo-content";
+import { buildLocalizedPath, type SeoLocale } from "@/lib/seo";
+import { getServiceCategorySeoContent, getServicesHubSeoContent } from "@/lib/seo-content";
+import type { PublicCatalog } from "@/lib/server/public-catalog";
+import { listLiveTopics } from "@/lib/server/topic-entries";
 
-type PublicServicesHubProps = {
-  locale: SeoLocale;
-};
-
-export function PublicServicesHub({ locale }: PublicServicesHubProps) {
+/** /services: every category with how many services it has, its lowest price and its detailed pages. */
+export function PublicServicesHub({ locale, catalog }: { locale: SeoLocale; catalog: PublicCatalog | null }) {
   const content = getServicesHubSeoContent(locale);
+  const isArabic = locale === "ar";
 
   return (
-    <div className="bg-brand-surface text-brand-ink">
-      <section className="border-b border-brand-border bg-[linear-gradient(180deg,#f7fbf8_0%,#f2f7f4_100%)]">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-          <div className="max-w-4xl">
-            <p className="type-eyebrow text-brand-olive">
-              {content.eyebrow}
-            </p>
-            <h1 className="type-section-title mt-4 text-brand-primary">
-              {content.title}
-            </h1>
-            <p className="type-body-lead mt-6 text-brand-secondary sm:text-lg">
-              {content.intro}
-            </p>
-            <p className="type-body-lead mt-4 text-brand-secondary sm:text-lg">
-              {content.summary}
-            </p>
-          </div>
-        </div>
-      </section>
+    <PageShell>
+      <Breadcrumbs locale={locale} crumbs={[{ name: isArabic ? "الخدمات" : "Services", pathname: "/services" }]} />
+      <PageIntro title={content.title} paragraphs={[content.intro, content.summary]} />
 
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {PUBLIC_SERVICE_CATEGORIES.map((category) => {
-            const seoContent = getServiceCategorySeoContent(
-              category.slug as PublicServiceCategorySlug,
-              locale,
-            );
+      <div className="mt-10 grid gap-5 md:grid-cols-2">
+        {PUBLIC_SERVICE_CATEGORIES.map((category) => {
+          const copy = getServiceCategorySeoContent(category.slug, locale);
+          const entries = catalog
+            ? buildCategoryCatalog(category.slug, locale, catalog.services, catalog.packages).entries
+            : [];
+          const orderable = entries.filter(isOrderableCatalogEntry);
+          const prices = orderable.map((entry) => entry.price).filter((price): price is number => price !== null);
+          const comingSoon = entries.length > 0 && orderable.length === 0;
+          const href = buildLocalizedPath(locale, `/services/${category.slug}`);
+          const topics = comingSoon ? [] : listLiveTopics(catalog, category.slug);
 
-            return (
-              <Link
-                key={category.slug}
-                href={`/${locale}/services/${category.slug}`}
-                className="group rounded-[1.8rem] border border-[#dbe6e0] bg-white p-6 shadow-[0_28px_70px_-58px_rgba(16,77,73,0.22)] transition hover:-translate-y-1 hover:shadow-[0_32px_85px_-52px_rgba(16,77,73,0.3)]"
-              >
-                <p className="type-eyebrow text-brand-olive">
-                  Curevie
+          return (
+            <section key={category.slug} className="flex flex-col rounded-2xl border border-brand-border bg-white p-6">
+              <h2 className="text-xl font-bold leading-8">
+                <Link prefetch={false} href={href} className="text-brand-primary underline-offset-4 hover:underline">
+                  {copy.shortName}
+                </Link>
+              </h2>
+              <p className="mt-2 text-[15px] leading-7 text-brand-secondary">{copy.paragraphs[0]}</p>
+              {comingSoon ? (
+                <p className="mt-4 w-fit rounded-full bg-amber-50 px-3 py-1 text-sm font-semibold text-amber-800">
+                  {isArabic ? "قريباً" : "Coming soon"}
                 </p>
-                <h2 className="type-card-title mt-3 text-brand-primary">
-                  {seoContent.shortName}
-                </h2>
-                <p className="mt-4 text-sm leading-7 text-brand-secondary">
-                  {seoContent.paragraphs[0]}
+              ) : prices.length ? (
+                <p className="mt-4 text-[15px] font-semibold text-brand-ink">
+                  {isArabic
+                    ? `الأسعار تبدأ من ${formatCurrency(Math.min(...prices), locale)}`
+                    : `Prices start at ${formatCurrency(Math.min(...prices), locale)}`}
                 </p>
-                <ul className="mt-5 space-y-2 text-sm text-[#45615a]">
-                  {seoContent.benefits.slice(0, 2).map((benefit) => (
-                    <li key={benefit}>{benefit}</li>
+              ) : null}
+              {topics.length ? (
+                <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1">
+                  {topics.map((topic) => (
+                    <li key={topic.slug}>
+                      <Link
+                        prefetch={false}
+                        href={buildLocalizedPath(locale, `/services/${category.slug}/${topic.slug}`)}
+                        className="inline-flex min-h-8 items-center text-[15px] text-brand-primary underline underline-offset-4"
+                      >
+                        {topic.copy[locale].title}
+                      </Link>
+                    </li>
                   ))}
                 </ul>
-                <span className="mt-6 inline-flex text-sm font-semibold text-brand-primary">
-                  {locale === "ar" ? "افتح الصفحة" : "Open page"}
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
+              ) : null}
+            </section>
+          );
+        })}
+      </div>
 
-      <section className="border-t border-[#dce8e2] bg-white/70">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-          <h2 className="type-section-title text-brand-primary">{content.faqTitle}</h2>
-          <div className="mt-8 grid gap-5 lg:grid-cols-2">
-            {content.faqItems.map((item) => (
-              <article
-                key={item.question}
-                className="rounded-[1.6rem] border border-[#dbe6e0] bg-[#f9fcfa] p-6"
-              >
-                <h3 className="type-card-title text-brand-primary">{item.question}</h3>
-                <p className="mt-3 text-sm leading-7 text-brand-secondary">{item.answer}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-    </div>
+      <FaqSection title={content.faqTitle} items={content.faqItems} />
+      <LinkGrid
+        title={isArabic ? "معلومات تهمك" : "Useful pages"}
+        links={[
+          {
+            href: buildLocalizedPath(locale, "/services/lab-diagnostics/price-list"),
+            label: isArabic ? "أسعار كل التحاليل" : "All lab test prices",
+          },
+          { href: buildLocalizedPath(locale, "/how-it-works"), label: isArabic ? "كيف نعمل" : "How it works" },
+          { href: buildLocalizedPath(locale, "/coverage"), label: isArabic ? "مناطق الخدمة" : "Areas we serve" },
+          { href: buildLocalizedPath(locale, "/contact"), label: isArabic ? "تواصل معنا" : "Contact us" },
+        ]}
+      />
+      <EmergencyNote locale={locale} className="mt-10" />
+    </PageShell>
   );
 }

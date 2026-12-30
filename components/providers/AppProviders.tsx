@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { ThemeProvider } from "next-themes";
 import {
   QueryClient,
@@ -8,9 +9,11 @@ import {
 import { ReactNode, useEffect, useState } from "react";
 import { Toaster } from "sonner";
 import { GlobalBookVisit } from "@/components/booking/GlobalBookVisit";
-import { InstallAppBanner } from "@/components/pwa/InstallAppBanner";
-import { VoiceAssistant } from "@/components/voice/VoiceAssistant";
 import { restoreSession } from "@/lib/session";
+
+// Neither is part of the page itself, so they load after it instead of delaying it.
+const InstallAppBanner = dynamic(() => import("@/components/pwa/InstallAppBanner").then((module) => module.InstallAppBanner), { ssr: false });
+const VoiceAssistant = dynamic(() => import("@/components/voice/VoiceAssistant").then((module) => module.VoiceAssistant), { ssr: false });
 
 interface AppProvidersProps {
   children: ReactNode;

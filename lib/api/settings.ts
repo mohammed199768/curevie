@@ -35,10 +35,10 @@ export function getLabHomeVisitFee(settings: PublicSettings | null | undefined) 
     : DEFAULT_LAB_HOME_VISIT_FEE;
 }
 
-/** The lab home-visit fee from GET /settings/public (default 5 JOD while loading). */
-export function useLabHomeVisitFee() {
+/** The lab home-visit fee from GET /settings/public (`whileLoading` until it arrives, 5 JOD by default). */
+export function useLabHomeVisitFee(whileLoading: number = DEFAULT_LAB_HOME_VISIT_FEE) {
   const settingsQuery = usePublicSettings();
-  return getLabHomeVisitFee(settingsQuery.data);
+  return settingsQuery.data ? getLabHomeVisitFee(settingsQuery.data) : whileLoading;
 }
 
 export const settingsApi = {

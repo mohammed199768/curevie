@@ -6,7 +6,6 @@ import { getLocale } from "next-intl/server";
 import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
 import { defaultLocale, locales } from "@/i18n";
 import {
-  BASE_SEO_KEYWORDS,
   DEFAULT_SITE_DESCRIPTION,
   DEFAULT_SITE_TITLE,
   INDEXABLE_ROBOTS,
@@ -19,12 +18,12 @@ export const metadata: Metadata = {
   applicationName: "Curevie",
   title: DEFAULT_SITE_TITLE,
   description: DEFAULT_SITE_DESCRIPTION,
-  keywords: [...BASE_SEO_KEYWORDS],
   manifest: "/manifest.json",
   robots: INDEXABLE_ROBOTS,
   icons: {
-    icon: "/icon.png",
-    shortcut: "/icon.png",
+    // Not /icon.png: that is a white mark on nothing, invisible in search results and light browser tabs.
+    icon: "/pwa-192.png",
+    shortcut: "/pwa-192.png",
     apple: "/apple-touch-icon.png",
   },
 };

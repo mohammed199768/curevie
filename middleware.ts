@@ -5,6 +5,8 @@ export default createMiddleware({
   locales: [...locales],
   defaultLocale,
   localePrefix: "always",
+  // The pages and the sitemap already carry hreflang; a second set in the Link header disagreed with them.
+  alternateLinks: false,
 });
 
 export const config = {

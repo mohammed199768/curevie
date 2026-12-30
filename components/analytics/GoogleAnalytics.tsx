@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Script from "next/script";
 import { usePathname, useSearchParams } from "next/navigation";
-import { redactTrackingToken, TRACKING_TOKEN_PATTERN_SOURCE } from "@/lib/analytics/redact";
+import { isHealthItemPath, redactPrivatePath } from "@/lib/analytics/redact";
 import { CONSENT_UPDATED_EVENT, isAnalyticsAllowed } from "@/lib/analytics/consent";
 
 declare global {
@@ -26,10 +26,16 @@ function trackPageView(measurementId: string, pathname: string, searchParams: UR
   const queryString = searchParams.toString();
   const pagePath = queryString ? `${pathname}?${queryString}` : pathname;
 
-  window.gtag("config", measurementId, {
-    page_path: redactTrackingToken(pagePath),
-    page_location: redactTrackingToken(window.location.href),
-  });
+  const page = {
+    page_path: redactPrivatePath(pagePath),
+    page_location: redactPrivatePath(window.location.href),
+    page_referrer: redactPrivatePath(document.referrer),
+    // The title of a test or article page names it, just like the address does.
+    page_title: isHealthItemPath(pathname) ? "Service details" : document.title,
+  };
+  // "set" covers the events Google sends by itself (scroll, first visit); "config" sends this page view.
+  window.gtag("set", page);
+  window.gtag("config", measurementId, page);
 }
 
 /**
@@ -84,10 +90,6 @@ export function GoogleAnalytics({ measurementId }: GoogleAnalyticsProps) {
           function gtag(){dataLayer.push(arguments);}
           window.gtag = gtag;
           gtag('js', new Date());
-          gtag('config', '${measurementId}', {
-            page_location: window.location.href.replace(new RegExp('${TRACKING_TOKEN_PATTERN_SOURCE}', 'gi'), '$1track$2redacted'),
-            page_path: window.location.pathname.replace(new RegExp('${TRACKING_TOKEN_PATTERN_SOURCE}', 'gi'), '$1track$2redacted'),
-          });
         `}
       </Script>
     </>

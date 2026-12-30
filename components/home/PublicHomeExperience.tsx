@@ -69,9 +69,10 @@ export function PublicHomeExperience() {
       const heroTimeline = gsap.timeline({ defaults: { ease: "power3.out", duration: 0.9 } });
 
       heroTimeline
-        .from("[data-hero-badge]", { y: 28, autoAlpha: 0 })
-        .from("[data-hero-title-line]", { yPercent: 100, autoAlpha: 0, stagger: 0.12 }, "-=0.55")
-        .from("[data-hero-copy]", { y: 30, autoAlpha: 0 }, "-=0.55")
+        // The headline is already on screen before this code loads; hiding it again would only delay reading.
+        .from("[data-hero-badge]", { y: 14 })
+        .from("[data-hero-title-line]", { y: 14, stagger: 0.08 }, "<")
+        .from("[data-hero-copy]", { y: 14 }, "<")
         .from("[data-hero-marquee]", { y: 18, autoAlpha: 0 }, "-=0.45")
         .from("[data-hero-panel]", { y: 32, autoAlpha: 0, scale: 0.96, stagger: 0.12 }, "-=0.65");
 

@@ -6,6 +6,7 @@ type PixelFunction = ((...args: PixelArgs) => void) & {
   callMethod?: (...args: PixelArgs) => void;
   queue?: PixelArgs[];
   loaded?: boolean;
+  disablePushState?: boolean;
   version?: string;
   push?: (...args: PixelArgs) => number;
 };
@@ -68,6 +69,8 @@ export function initPixel(pixelId: string): void {
 
   fbq.queue = [];
   fbq.loaded = true;
+  // Page views are sent by onPublicPageView only; otherwise the pixel reports every address on its own.
+  fbq.disablePushState = true;
   fbq.version = "2.0";
   fbq.push = (...args: PixelArgs) => fbq.queue?.push(args) ?? 0;
 

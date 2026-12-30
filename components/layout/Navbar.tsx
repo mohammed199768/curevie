@@ -21,9 +21,11 @@ import { MobileBottomNav } from "./MobileBottomNav";
 
 const navItems = [
   { key: "home", path: "" },
+  { key: "services", path: "services" },
+  { key: "howItWorks", path: "how-it-works" },
   { key: "about", path: "about" },
   { key: "contact", path: "contact" },
-];
+] as const;
 
 export function Navbar() {
   const locale = useLocale();
@@ -42,7 +44,7 @@ export function Navbar() {
           <Link href={`/${locale}`} className="flex items-center">
             <Image
               src="/1.png"
-              alt="Curevie"
+              alt={locale === "ar" ? "كيورفي" : "Curevie"}
               width={120}
               height={40}
               className="object-contain"
@@ -57,7 +59,7 @@ export function Navbar() {
               const active = pathname === href;
               return (
                 <Link key={item.key} href={href} className={cn("relative text-sm font-medium transition-colors hover:text-foreground", active ? "text-primary" : "text-foreground/80")}>
-                  {t(item.key as "home" | "about" | "contact")}
+                  {t(item.key)}
                   <span
                     className={cn(
                       "absolute -bottom-1 left-0 h-0.5 bg-primary transition-all",

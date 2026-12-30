@@ -16,24 +16,25 @@
     "reports": "My Reports",
     "chat": "Chat",
     "notifications": "Notifications",
-    "insuranceRequest": "Insurance lab test"
+    "insuranceRequest": "Insurance lab test",
+    "howItWorks": "How it works"
   },
   "hero": {
     "title": "A doctor at your door. No hospital trip needed.",
-    "subtitle": "We send certified doctors, nurses, and lab technicians to your home across Jordan.",
+    "subtitle": "We send doctors, nurses, and lab technicians to your home in Amman and Zarqa.",
     "bookNow": "Book a Home Visit",
     "learnMore": "See What We Offer",
     "networkTitle": "Curevie — Home Healthcare",
     "patientsLabel": "Patients Helped",
-    "providersLabel": "Certified Specialists",
+    "providersLabel": "Specialists",
     "servicesLabel": "Services Available"
   },
   "services": {
     "title": "What we bring to you",
     "doctor": "Doctor Home Visit",
-    "doctorDesc": "A licensed doctor comes to your home, checks on you, and writes a prescription if needed. No waiting room, no commute.",
+    "doctorDesc": "A doctor comes to your home, checks on you, and writes a prescription if needed. No waiting room, no commute.",
     "nurse": "Nursing at Home",
-    "nurseDesc": "Wound care, injections, IV drips, and daily monitoring — all done at home by a certified nurse.",
+    "nurseDesc": "Wound care, injections, IV cannula, and daily follow-up — all done at home by a nurse.",
     "lab": "Lab Tests at Home",
     "labDesc": "A technician collects your samples at home. Digital results sent to your account.",
     "radiology": "Scans at Home",
@@ -67,13 +68,13 @@
     "step1Title": "Tell us what you need",
     "step1Desc": "Pick your service and share your location. No account required. Done in 2 minutes.",
     "step2Title": "We send the right person",
-    "step2Desc": "We match you with a certified doctor, nurse, or technician and send them to your address.",
+    "step2Desc": "We match you with a doctor, nurse, or technician and send them to your address.",
     "step3Title": "Care at home. Report ready.",
     "step3Desc": "Get treated at home, then download your full medical report — no paperwork needed."
   },
   "stats": {
     "patients": "Patients Helped at Home",
-    "providers": "Certified Specialists",
+    "providers": "Specialists",
     "services": "Services Available"
   },
   "cta": {
@@ -429,21 +430,21 @@
   "homeExperience": {
     "hero": {
       "eyebrow": "Home healthcare — launching soon",
-      "eyebrowLive": "Home healthcare in Amman",
+      "eyebrowLive": "Home healthcare in Amman and Zarqa",
       "titleLineOne": "Healthcare that",
       "titleLineTwo": "comes",
       "titleAccent": "to you.",
-      "copy": "When you or someone you love needs care, we send a certified doctor, nurse, or lab technician to your home. No hospital trip. No waiting room.",
+      "copy": "When you or someone you love needs care, we send a doctor, nurse, or lab technician to your home. No hospital trip. No waiting room.",
       "primaryCta": "Book a Home Visit",
       "requestCta": "Booking opens soon",
       "secondaryCta": "Be Part of Curevie and We'll Handle the Rest",
       "requestDialogTitle": "Choose the right care service for you",
       "readyLink": "Know what you need? Book now",
       "features": {
-        "speedTitle": "Doctor in hours, not days",
-        "speedCopy": "Our team gets to you as fast as possible. Available daily.",
-        "qualityTitle": "Licensed and verified",
-        "qualityCopy": "Every doctor, nurse, and technician is licensed and background-checked.",
+        "speedTitle": "Visits every day",
+        "speedCopy": "We take requests daily and contact you to confirm the visit time.",
+        "qualityTitle": "The right specialist",
+        "qualityCopy": "A doctor, a nurse or a technician, depending on the service you order.",
         "reportsTitle": "A full report after every visit",
         "reportsCopy": "Get a complete digital medical report after every service — ready to download.",
         "homeTitle": "No hospital needed",
@@ -475,20 +476,20 @@
       "title": "What do you need today?",
       "copy": "Pick the service that fits. We handle everything from there.",
       "countLabel": "{count} services",
-      "countPending": "Status loading",
+      "countPending": "See services",
       "cardCta": "Book this",
       "medicalVisits": {
         "eyebrow": "Doctor at home",
         "title": "Doctor visit",
         "short": "Doctor visit",
-        "summary": "A licensed doctor or nurse comes to your home, checks on you, and gives you a diagnosis or prescription — no hospital trip needed.",
+        "summary": "A doctor comes to your home, examines you, and agrees the next step with you — no clinic trip needed.",
         "routeLabel": "Doctor visit, one booking"
       },
       "nursingCare": {
         "eyebrow": "Nursing at home",
         "title": "Home Nursing",
         "short": "Professional nursing",
-        "summary": "Wound dressing, injections, IV drips, and daily monitoring — done at home by a certified nurse.",
+        "summary": "Wound dressing, injections, IV cannula and follow-up — done at home by a nurse.",
         "routeLabel": "Nursing care built for home visits"
       },
       "physicalTherapy": {
@@ -659,7 +660,7 @@
       "medicalVisits": {
         "eyebrow": "Doctor at home",
         "title": "Doctor visit",
-        "subtitle": "A licensed doctor or nurse comes to you — no clinic, no waiting.",
+        "subtitle": "A doctor comes to you — no clinic, no waiting.",
         "story": "Get a full check-up, diagnosis, and prescription without leaving home.",
         "description": "Doctor visit at home"
       },
@@ -668,14 +669,14 @@
         "title": "Home Nursing",
         "subtitle": "Professional nursing care delivered at home.",
         "story": "Wound dressing, injections, monitoring, and follow-up — all at home.",
-        "description": "Certified nursing at home"
+        "description": "Nursing at home"
       },
       "homeNursing": {
         "eyebrow": "Nursing at home",
         "title": "Home Nursing",
         "subtitle": "Professional nursing care delivered at home.",
         "story": "Wound dressing, injections, monitoring, and follow-up — all at home.",
-        "description": "Certified nursing at home"
+        "description": "Nursing at home"
       },
       "physicalTherapy": {
         "eyebrow": "Rehab at home",
@@ -695,7 +696,7 @@
         "eyebrow": "Scans at home",
         "title": "Radiology",
         "subtitle": "X-rays and imaging brought to your home.",
-        "story": "High-quality imaging without moving the patient. Fast and coordinated."
+        "story": "Imaging at home without moving the patient."
       },
       "labDiagnostics": {
         "eyebrow": "Lab tests at home",
@@ -723,9 +724,9 @@
     "primaryCta": "Book a Home Visit",
     "secondaryCta": "Talk to Us",
     "brandTitle": "Home healthcare you can count on.",
-    "description": "Certified doctors, nurses, and diagnostic services — at your door.",
-    "microTag1": "Certified professionals",
-    "microTag2": "Fast response",
+    "description": "Doctor visits, nursing, lab tests and imaging at your home in Amman and Zarqa.",
+    "microTag1": "The right specialist",
+    "microTag2": "Daily appointments",
     "microTag3": "Full medical reports",
     "quickLinks": "Quick Links",
     "servicesTitle": "Our Services",
@@ -736,11 +737,14 @@
     "availabilityValue": "Daily, 8:00 AM – 10:00 PM",
     "responseLabel": "How to reach us",
     "responseValue": "Call us or message us on WhatsApp: 0792499199, or reach us by email or Instagram",
-    "trustPoint1": "Certified doctors, nurses, and technicians sent to your door.",
+    "trustPoint1": "Doctors, nurses, and technicians sent to your door.",
     "trustPoint2": "Every step tracked and confirmed.",
     "trustPoint3": "Full digital report after every completed visit.",
     "rights": "© 2026 Curevie. All rights reserved.",
-    "bottomNote": "Care at home. Fast. Certified. Documented."
+    "bottomNote": "Care at home. Clear. Documented.",
+    "allServices": "All services and prices",
+    "howItWorks": "How it works",
+    "coverage": "Areas we serve"
   },
   "publicAbout": {
     "hero": {
@@ -908,7 +912,7 @@
         "value": "0792499199"
       },
       "email": {
-        "label": "Clinical Support",
+        "label": "Email",
         "value": "SUPPORT@curevie.net"
       },
       "instagram": {
@@ -916,7 +920,7 @@
         "value": "@curevie1"
       },
       "location": {
-        "label": "Regional Office",
+        "label": "Location",
         "value": "Amman, Jordan"
       },
       "hours": {
@@ -925,8 +929,8 @@
       }
     },
     "coverage": {
-      "title": "Who we serve",
-      "copy": "We're built for patients who want real medical care delivered at home — clear, fast, and fully documented.",
+      "title": "Where we serve",
+      "copy": "We serve patients at home in Amman and Zarqa. Other governorates will follow.",
       "chipOne": "Home-first entry",
       "chipTwo": "Guided care paths",
       "chipThree": "Verified results"
@@ -1939,5 +1943,12 @@
       "services": "What we offer",
       "servicesHint": "Our services in 20 seconds"
     }
+  },
+  "notFoundPage": {
+    "title": "Page not found",
+    "copy": "The link may have changed or was typed incorrectly. Try one of these:",
+    "home": "Home",
+    "services": "All services",
+    "contact": "Contact us"
   }
 }

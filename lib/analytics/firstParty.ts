@@ -2,6 +2,7 @@ import type { AnalyticsServiceKind } from "@/lib/public-service-categories";
 import type { AnalyticsEventPayload, AnalyticsEventType } from "@/lib/api/analytics";
 import { API_BASE_URL } from "@/lib/env";
 import { isAnalyticsAllowed } from "./consent";
+import { redactPrivatePath } from "./redact";
 
 const ANALYTICS_ENDPOINT = `${API_BASE_URL}/analytics/events`;
 const SHOULD_LOG_FIRST_PARTY_EVENTS = process.env.NODE_ENV !== "production";
@@ -36,7 +37,7 @@ function readBrowserMetadata() {
   const searchParams = new URLSearchParams(window.location.search);
 
   return {
-    referrer: document.referrer || undefined,
+    referrer: redactPrivatePath(document.referrer) || undefined,
     utm_source: searchParams.get("utm_source") || undefined,
     utm_medium: searchParams.get("utm_medium") || undefined,
     utm_campaign: searchParams.get("utm_campaign") || undefined,
@@ -75,7 +76,7 @@ function sendFirstPartyEvent(
 }
 
 export function trackPublicPageView(params: { pathname: string; locale: string }): void {
-  sendFirstPartyEvent("public_page_view", params);
+  sendFirstPartyEvent("public_page_view", { ...params, pathname: redactPrivatePath(params.pathname) });
 }
 
 export function trackServiceCategoryView(params: {

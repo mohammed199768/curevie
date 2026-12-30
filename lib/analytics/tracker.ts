@@ -6,11 +6,13 @@ import {
   trackRequestCreated,
   trackServiceCategoryView,
 } from "./firstParty";
+import { isHealthItemPath } from "./redact";
 import { trackContact, trackLead, trackPageView, trackViewContent } from "./pixel";
 
 export function onPublicPageView(params: { pathname: string; locale: string }): void {
   trackPublicPageView(params);
-  trackPageView();
+  // The pixel reads the address bar by itself, so on these pages it is not called at all.
+  if (!isHealthItemPath(params.pathname)) trackPageView();
 }
 
 export function onServiceCategoryView(params: {

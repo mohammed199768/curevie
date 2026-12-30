@@ -87,9 +87,10 @@ export function PublicAboutExperience({ seoContent }: PublicAboutExperienceProps
       const heroTimeline = gsap.timeline({ defaults: { ease: "power3.out", duration: 0.92 } });
 
       heroTimeline
-        .from("[data-about-hero-eyebrow]", { y: 24, autoAlpha: 0 })
-        .from("[data-about-hero-title]", { yPercent: 100, autoAlpha: 0, stagger: 0.12 }, "-=0.55")
-        .from("[data-about-hero-copy]", { y: 24, autoAlpha: 0 }, "-=0.58")
+        // The headline is already on screen before this code loads; hiding it again would only delay reading.
+        .from("[data-about-hero-eyebrow]", { y: 14 })
+        .from("[data-about-hero-title]", { y: 14, stagger: 0.08 }, "<")
+        .from("[data-about-hero-copy]", { y: 14 }, "<")
         .from("[data-about-hero-actions] > *", { y: 18, autoAlpha: 0, stagger: 0.1 }, "-=0.5")
         .from("[data-about-hero-rail]", { y: 28, autoAlpha: 0, scale: 0.97 }, "-=0.62");
 

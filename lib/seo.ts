@@ -2,200 +2,107 @@ import type { Metadata } from "next";
 
 export type SeoLocale = "en" | "ar";
 
-export const DEFAULT_SITE_TITLE = "كيورفي | رعاية منزلية وتمريض ومختبر وأشعة في الأردن";
-export const DEFAULT_SITE_DESCRIPTION =
-  "كيورفي منصة للرعاية الطبية المنزلية في الأردن لطلب الطبيب المنزلي والتمريض المنزلي وخدمات المختبر والتحاليل والأشعة المنزلية في عمان ومختلف المناطق.";
-
-export const BASE_SEO_KEYWORDS = [
-  "كيورفي",
-  "كيورفاي",
-  "كيوريفاي",
-  "curevie",
-  "الرعاية المنزلية",
-  "رعاية طبية منزلية",
-  "خدمات طبية منزلية",
-  "طبيب منزل",
-  "زيارة طبيب منزلي",
-  "خدمات طبية منزلية الأردن",
-  "تمريض منزلي",
-  "مختبر منزلي",
-  "تحاليل منزلية",
-  "تحاليل دم منزلية",
-  "أشعة منزلية",
-  "اشعة منزلية",
-  "رعاية صحية الأردن",
-  "عمان طبيب منزلي",
-  "منصة طبية منزلية",
-  "رعاية منزلية متكاملة",
-  "طبيب أطفال منزل",
-  "طبيب باطنية منزل",
-  "home care jordan",
-  "home healthcare jordan",
-  "home doctor visit amman",
-  "doctor at home jordan",
-  "medical home services jordan",
-  "home nursing jordan",
-  "lab test at home jordan",
-  "home lab jordan",
-  "portable imaging jordan",
-  "radiology at home jordan",
-  "xray at home jordan",
-  "curevie jordan",
-  "كيورفي الأردن",
-  "كيورفي عمان",
-] as const;
-
-export const ABOUT_PAGE_KEYWORDS = [
-  ...BASE_SEO_KEYWORDS,
-  "about curevie",
-  "عن كيورفي",
-  "curevie mission",
-  "منصة الرعاية المنزلية في الأردن",
-  "home healthcare platform jordan",
-] as const;
-
-export const CONTACT_PAGE_KEYWORDS = [
-  ...BASE_SEO_KEYWORDS,
-  "contact curevie",
-  "اتصل بكيورفي",
-  "curevie support jordan",
-  "رقم كيورفي",
-  "دعم كيورفي",
-  "curevie contact",
-] as const;
-
-export const SERVICES_PAGE_KEYWORDS = [
-  ...BASE_SEO_KEYWORDS,
-  "home healthcare services jordan",
-  "medical services at home jordan",
-  "خدمات طبية في الأردن",
-  "خدمات كيورفي",
-] as const;
+export const SITE_NAME: Record<SeoLocale, string> = { ar: "كيورفي", en: "Curevie" };
 
 const DEFAULT_SITE_SEO: Record<SeoLocale, { title: string; description: string }> = {
   en: {
-    title: "Curevie | Home Healthcare, Nursing, Lab & Imaging in Jordan",
+    title: "Curevie | Home healthcare in Amman and Zarqa, Jordan",
     description:
-      "Curevie provides home doctor visits, home nursing, lab diagnostics, imaging, and coordinated home healthcare services across Jordan.",
+      "Book a doctor visit, home nursing, lab tests or imaging at home in Amman and Zarqa. See every service and its price before you order.",
   },
   ar: {
-    title: "كيورفي | رعاية منزلية وتمريض ومختبر وأشعة في الأردن",
+    title: "كيورفي | رعاية صحية منزلية في عمّان والزرقاء",
     description:
-      "كيورفي تقدم زيارات الطبيب المنزلية والتمريض والتحاليل والأشعة وبرامج الرعاية المنزلية المتكاملة في الأردن.",
+      "احجز زيارة طبيب أو تمريض منزلي أو تحاليل أو أشعة في بيتك في عمّان والزرقاء، وشاهد كل خدمة وسعرها قبل الطلب.",
   },
 };
 
-const SERVICE_PAGE_KEYWORDS: Record<string, readonly string[]> = {
-  "medical-visits": [
-    "doctor at home jordan",
-    "طبيب منزلي الأردن",
-    "pediatrician home visit jordan",
-    "internal medicine home visit jordan",
-    "كشف منزلي طبي",
-  ],
-  "home-nursing": [
-    "home nursing jordan",
-    "nursing at home jordan",
-    "تمريض منزلي الأردن",
-    "حقن منزلية",
-    "تضميد جروح منزلي",
-  ],
-  "physical-therapy": [
-    "physical therapy at home jordan",
-    "physiotherapy at home jordan",
-    "العلاج الطبيعي المنزلي",
-    "تأهيل منزلي",
-    "جلسات علاج طبيعي منزلية",
-  ],
-  "occupational-therapy": [
-    "occupational therapy at home jordan",
-    "العلاج الوظيفي المنزلي",
-    "functional therapy jordan",
-    "دعم الأنشطة اليومية",
-    "rehabilitation at home jordan",
-  ],
-  imaging: [
-    "portable radiology jordan",
-    "radiology at home jordan",
-    "أشعة منزلية الأردن",
-    "تصوير منزلي",
-    "xray at home amman",
-  ],
-  "lab-diagnostics": [
-    "home lab jordan",
-    "lab test at home jordan",
-    "مختبر منزلي الأردن",
-    "سحب عينات منزلي",
-    "تحاليل في المنزل عمان",
-  ],
-  "care-programs": [
-    "home care programs jordan",
-    "رعاية منزلية متكاملة الأردن",
-    "care packages jordan",
-    "برامج رعاية منزلية",
-    "coordinated home care jordan",
-  ],
-};
+/** Used by layouts, before a page sets its own title. */
+export const DEFAULT_SITE_TITLE = DEFAULT_SITE_SEO.ar.title;
+export const DEFAULT_SITE_DESCRIPTION = DEFAULT_SITE_SEO.ar.description;
 
-const SERVICE_PAGE_TITLES: Record<string, Record<SeoLocale, string>> = {
+type LocalizedSeo = Record<SeoLocale, { title: string; description: string }>;
+
+const SERVICE_PAGE_SEO: Record<string, LocalizedSeo> = {
   "medical-visits": {
-    en: "Home Doctor Visits in Jordan | Curevie",
-    ar: "زيارات الطبيب المنزلية في الأردن | كيورفي",
+    en: {
+      title: "Doctor home visits in Amman and Zarqa | Curevie",
+      description:
+        "Book a doctor to visit you at home in Amman or Zarqa, a doctor and nurse visit, or an online consultation. Prices are shown before you order.",
+    },
+    ar: {
+      title: "دكتور منزلي: زيارة طبيب في عمّان والزرقاء | كيورفي",
+      description:
+        "اطلب طبيباً إلى بيتك في عمّان أو الزرقاء، أو زيارة طبيب مع ممرض، أو استشارة عن بُعد. السعر ظاهر قبل الطلب.",
+    },
   },
   "home-nursing": {
-    en: "Home Nursing Services in Jordan | Curevie",
-    ar: "خدمات التمريض المنزلي في الأردن | كيورفي",
+    en: {
+      title: "Home nursing in Amman and Zarqa: services and prices | Curevie",
+      description:
+        "Wound care, injections, IV cannula, urinary catheter, post-surgery and elderly care at home in Amman and Zarqa, with the price of each service.",
+    },
+    ar: {
+      title: "تمريض منزلي في عمّان والزرقاء: الخدمات والأسعار | كيورفي",
+      description:
+        "غيار جروح، حقن، كانيولا، قسطرة بولية، رعاية ما بعد العمليات وكبار السن في بيتك في عمّان والزرقاء، مع سعر كل خدمة.",
+    },
   },
   "physical-therapy": {
-    en: "Physical Therapy at Home in Jordan | Curevie",
-    ar: "العلاج الطبيعي المنزلي في الأردن | كيورفي",
+    en: {
+      title: "Physical therapy at home in Amman and Zarqa | Curevie",
+      description: "Home physical therapy sessions planned by Curevie: assessment, movement and balance, and recovery after surgery.",
+    },
+    ar: {
+      title: "العلاج الطبيعي المنزلي في عمّان والزرقاء | كيورفي",
+      description: "جلسات العلاج الطبيعي المنزلي من كيورفي: تقييم الحركة، تدريب التوازن، والتأهيل بعد العمليات.",
+    },
   },
   "occupational-therapy": {
-    en: "Occupational Therapy at Home in Jordan | Curevie",
-    ar: "العلاج الوظيفي المنزلي في الأردن | كيورفي",
+    en: {
+      title: "Occupational therapy at home in Amman and Zarqa | Curevie",
+      description: "Home occupational therapy planned by Curevie: daily living skills, home safety assessment and support for children.",
+    },
+    ar: {
+      title: "العلاج الوظيفي المنزلي في عمّان والزرقاء | كيورفي",
+      description: "العلاج الوظيفي المنزلي من كيورفي: مهارات الحياة اليومية، تقييم سلامة المنزل، ودعم الأطفال.",
+    },
   },
   imaging: {
-    en: "Home Imaging and X-Ray Services in Jordan | Curevie",
-    ar: "خدمات الأشعة المنزلية في الأردن | كيورفي",
+    en: {
+      title: "X-ray, ultrasound and ECG at home in Amman | Curevie",
+      description:
+        "Mobile X-ray, ultrasound, Doppler, echocardiography and ECG at home in Amman and Zarqa. See the price of each exam before you order.",
+    },
+    ar: {
+      title: "أشعة منزلية وألتراساوند وتخطيط قلب في عمّان | كيورفي",
+      description:
+        "أشعة سينية وألتراساوند ودوبلر وإيكو وتخطيط قلب في بيتك في عمّان والزرقاء. سعر كل فحص ظاهر قبل الطلب.",
+    },
   },
   "lab-diagnostics": {
-    en: "Home Lab Tests and Diagnostics in Jordan | Curevie",
-    ar: "خدمات المختبر والتحاليل المنزلية في الأردن | كيورفي",
+    en: {
+      title: "Home lab tests and blood collection in Amman | Curevie",
+      description:
+        "Lab tests with sample collection at home in Amman and Zarqa: single tests and packages, with the price of each and whether you need to fast.",
+    },
+    ar: {
+      title: "سحب دم منزلي وتحاليل من البيت في عمّان | كيورفي",
+      description:
+        "تحاليل مخبرية مع سحب العينة من بيتك في عمّان والزرقاء: فحوصات مفردة وباقات، مع سعر كل فحص وهل يحتاج صياماً.",
+    },
   },
   "care-programs": {
-    en: "Integrated Home Care Programs in Jordan | Curevie",
-    ar: "برامج الرعاية المنزلية المتكاملة في الأردن | كيورفي",
-  },
-};
-
-const SERVICE_PAGE_DESCRIPTIONS: Record<string, Record<SeoLocale, string>> = {
-  "medical-visits": {
-    en: "Book home doctor visits with Curevie for internal medicine, pediatric, and general medical support in Jordan.",
-    ar: "احجز زيارات الطبيب المنزلية مع كيورفي لخدمات الباطنية والأطفال والمتابعة الطبية المنزلية في الأردن.",
-  },
-  "home-nursing": {
-    en: "Explore Curevie home nursing services for injections, wound care, bedside follow-up, and nursing support in Jordan.",
-    ar: "استعرض خدمات التمريض المنزلي من كيورفي للحقن وتضميد الجروح والمتابعة التمريضية والدعم السريري في الأردن.",
-  },
-  "physical-therapy": {
-    en: "Discover Curevie physical therapy at home for rehabilitation, mobility recovery, and guided home sessions in Jordan.",
-    ar: "اكتشف خدمات العلاج الطبيعي المنزلي من كيورفي للتأهيل واستعادة الحركة والجلسات العلاجية المنزلية في الأردن.",
-  },
-  "occupational-therapy": {
-    en: "Browse Curevie occupational therapy at home to support daily function, independence, and recovery in Jordan.",
-    ar: "تصفح خدمات العلاج الوظيفي المنزلي من كيورفي لدعم الاستقلالية والوظائف اليومية والتعافي في الأردن.",
-  },
-  imaging: {
-    en: "Explore Curevie home imaging, radiology, and X-ray services in Jordan with coordinated booking for at-home diagnostics.",
-    ar: "استعرض خدمات الأشعة والتصوير المنزلي من كيورفي في الأردن مع تنسيق كامل للحجز والمتابعة المنزلية.",
-  },
-  "lab-diagnostics": {
-    en: "Browse Curevie home lab diagnostics, blood tests, sample collection, and test packages for patients across Jordan.",
-    ar: "تصفح خدمات المختبر المنزلي وتحاليل الدم وسحب العينات وباقات التحاليل من كيورفي للمرضى في مختلف مناطق الأردن.",
-  },
-  "care-programs": {
-    en: "Discover Curevie coordinated home care programs that combine medical, lab, and follow-up services in Jordan.",
-    ar: "اكتشف برامج كيورفي للرعاية المنزلية المتكاملة التي تجمع بين الخدمات الطبية والتحاليل والمتابعة في الأردن.",
+    en: {
+      title: "Home care programs: elderly and post-surgery | Curevie",
+      description:
+        "Monthly elderly care programs and post-surgical wound care sessions at home in Amman and Zarqa, each with one clear price.",
+    },
+    ar: {
+      title: "برامج رعاية منزلية لكبار السن وبعد العمليات | كيورفي",
+      description:
+        "برامج شهرية لرعاية كبار السن وجلسات عناية بالجروح بعد العمليات في البيت في عمّان والزرقاء، ولكل برنامج سعر واحد واضح.",
+    },
   },
 };
 
@@ -204,7 +111,9 @@ type PublicPageMetadataInput = {
   pathname?: string;
   title: string;
   description: string;
-  keywords?: readonly string[];
+  /** Pages that exist for visitors but are not ready for search results (for example an empty library). */
+  noindex?: boolean;
+  ogType?: "website" | "article";
 };
 
 const DEFAULT_SITE_URL = "https://www.curevie.net";
@@ -251,32 +160,32 @@ export const NOINDEX_ROBOTS: Metadata["robots"] = {
 };
 
 export function getDefaultSiteSeo(locale: SeoLocale) {
-  return {
-    ...DEFAULT_SITE_SEO[locale],
-    keywords: [...BASE_SEO_KEYWORDS],
-  };
+  return DEFAULT_SITE_SEO[locale];
 }
 
-export function getServicePageSeo(slug: string, locale: SeoLocale = "en") {
+/** `comingSoon`: nothing on the page can be ordered yet, and the title says so. */
+export function getServicePageSeo(slug: string, locale: SeoLocale = "en", comingSoon = false) {
+  const seo = SERVICE_PAGE_SEO[slug]?.[locale] || DEFAULT_SITE_SEO[locale];
+  if (!comingSoon) return seo;
+  const soon = locale === "ar" ? "قريباً" : "coming soon";
   return {
-    title: SERVICE_PAGE_TITLES[slug]?.[locale] || getDefaultSiteSeo(locale).title,
-    description: SERVICE_PAGE_DESCRIPTIONS[slug]?.[locale] || getDefaultSiteSeo(locale).description,
-    keywords: [...BASE_SEO_KEYWORDS, ...(SERVICE_PAGE_KEYWORDS[slug] || [])],
+    title: seo.title.replace(" | ", ` (${soon}) | `),
+    description: `${seo.description} ${locale === "ar" ? "الخدمة ستتوفر قريباً." : "This service is coming soon."}`,
   };
 }
 
 export function getServicesPageSeo(locale: SeoLocale = "en") {
-  return {
-    title:
-      locale === "ar"
-        ? "خدمات كيورفي الطبية المنزلية في الأردن | كيورفي"
-        : "Curevie Home Healthcare Services in Jordan",
-    description:
-      locale === "ar"
-        ? "تصفح خدمات كيورفي للرعاية المنزلية والتمريض والمختبر والأشعة وبرامج الرعاية الطبية المنزلية في الأردن."
-        : "Browse Curevie home healthcare, home nursing, lab diagnostics, imaging, therapy, and coordinated care program pages in Jordan.",
-    keywords: [...SERVICES_PAGE_KEYWORDS],
-  };
+  return locale === "ar"
+    ? {
+        title: "خدمات الرعاية الصحية المنزلية وأسعارها | كيورفي",
+        description:
+          "كل خدمات كيورفي في مكان واحد: زيارات الطبيب، التمريض المنزلي، التحاليل، الأشعة وبرامج الرعاية في عمّان والزرقاء.",
+      }
+    : {
+        title: "Home healthcare services and prices | Curevie",
+        description:
+          "All Curevie services in one place: doctor visits, home nursing, lab tests, imaging and care programs in Amman and Zarqa.",
+      };
 }
 
 export function buildAbsoluteUrl(pathname: string = "/") {
@@ -303,17 +212,18 @@ export function buildPublicPageMetadata({
   pathname = "",
   title,
   description,
-  keywords = [],
+  noindex = false,
+  ogType = "website",
 }: PublicPageMetadataInput): Metadata {
   const localizedPath = buildLocalizedPath(locale, pathname);
   const localizedUrl = buildAbsoluteUrl(localizedPath);
   const openGraphLocale = locale === "ar" ? "ar_JO" : "en_JO";
   const alternateLocale = locale === "ar" ? "en_JO" : "ar_JO";
+  const socialImage = buildAbsoluteUrl(`/social/curevie-${locale}.png`);
 
   return {
     title,
     description,
-    keywords: [...keywords],
     category: "healthcare",
     formatDetection: {
       email: false,
@@ -328,23 +238,18 @@ export function buildPublicPageMetadata({
       title,
       description,
       url: localizedUrl,
-      siteName: "Curevie",
+      siteName: SITE_NAME[locale],
       locale: openGraphLocale,
       alternateLocale: [alternateLocale],
-      type: "website",
-      images: [
-        {
-          url: buildAbsoluteUrl("/3.png"),
-          alt: "Curevie",
-        },
-      ],
+      type: ogType,
+      images: [{ url: socialImage, width: 1200, height: 630, alt: SITE_NAME[locale] }],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [buildAbsoluteUrl("/3.png")],
+      images: [socialImage],
     },
-    robots: INDEXABLE_ROBOTS,
+    robots: noindex ? { index: false, follow: true } : INDEXABLE_ROBOTS,
   };
 }

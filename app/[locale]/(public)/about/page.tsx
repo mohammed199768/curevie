@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { StructuredData } from "@/components/seo/StructuredData";
 import { PublicAboutExperience } from "@/components/about/PublicAboutExperience";
 import type { AppLocale } from "@/i18n";
-import { ABOUT_PAGE_KEYWORDS, buildPublicPageMetadata } from "@/lib/seo";
+import { buildPublicPageMetadata } from "@/lib/seo";
 import {
   buildAboutPageSchema,
   buildBreadcrumbSchema,
@@ -24,13 +24,12 @@ export function generateMetadata({ params }: AboutPageProps): Metadata {
     pathname: "/about",
     title:
       params.locale === "ar"
-        ? "عن كيورفي | الرعاية الطبية المنزلية في الأردن"
-        : "About Curevie | Home Healthcare in Jordan",
+        ? "عن كيورفي | من نحن وكيف نعمل"
+        : "About Curevie | Who we are and how we work",
     description:
       params.locale === "ar"
-        ? "تعرف على كيورفي ونهجها في تنسيق الرعاية الطبية المنزلية ورسالتها في تقديم الخدمات الصحية داخل الأردن."
-        : "Learn about Curevie's home healthcare model, care coordination approach, and mission in Jordan.",
-    keywords: ABOUT_PAGE_KEYWORDS,
+        ? "كيورفي منصة أردنية تنسّق الرعاية الصحية في البيت: طبيب وتمريض وتحاليل وأشعة في عمّان والزرقاء. تعرّف علينا وكيف نعمل."
+        : "Curevie is a Jordanian platform that coordinates healthcare at home: doctors, nursing, lab tests and imaging in Amman and Zarqa.",
   });
 }
 

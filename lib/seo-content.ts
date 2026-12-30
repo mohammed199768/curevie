@@ -1,20 +1,29 @@
 import {
   SUPPORT_EMAIL_HREF,
   SUPPORT_INSTAGRAM_URL,
-  SUPPORT_LOCATION_LABEL,
-  SUPPORT_LOCATION_MAP_URL,
+  SUPPORT_PHONE_HREF,
 } from "@/lib/contact";
 import {
   PUBLIC_SERVICE_CATEGORIES,
+  type PublicCatalogEntry,
   type PublicServiceCategorySlug,
 } from "@/lib/public-service-categories";
 import {
   buildAbsoluteUrl,
   buildLocalizedPath,
   getServicePageSeo,
+  SITE_NAME,
   SITE_URL,
   type SeoLocale,
 } from "@/lib/seo";
+import type { HealthArticle } from "@/lib/server/health-library";
+
+/*
+ * Everything in this file is shown to patients. Rules for editing it:
+ * - Facts only: what the service is, how ordering works, what it costs. No medical advice, no outcomes,
+ *   no licences or accreditations, no statistics (they need the owner's or a clinician's approval first).
+ * - Prices are never written here; pages print them from the live catalog.
+ */
 
 export type FaqItem = {
   question: string;
@@ -43,71 +52,61 @@ export type ServiceCategorySeoContent = {
   shortName: string;
   introTitle: string;
   paragraphs: string[];
-  benefits: string[];
   faqTitle: string;
   faqItems: FaqItem[];
   relatedSlugs: PublicServiceCategorySlug[];
 };
 
-const ORGANIZATION_NAME: Record<SeoLocale, string> = {
-  en: "Curevie",
-  ar: "كيورفي",
-};
-
 const HOME_CONTENT: Record<SeoLocale, HomeSeoContent> = {
   en: {
-    eyebrow: "Search-focused medical coverage",
-    title: "Home healthcare pages built for real medical search intent in Jordan",
+    eyebrow: "In short",
+    title: "What Curevie is",
     paragraphs: [
-      "Curevie helps patients in Jordan book home doctor visits, home nursing, home lab tests, portable imaging, and coordinated care programs through a single medical platform.",
-      "This page is optimized around the terms patients actually search for in English and Arabic, including home healthcare, nursing at home, home lab, lab tests at home, radiology at home, X-ray at home, and medical services delivered at home in Amman and across Jordan.",
+      "Curevie is a Jordanian platform for healthcare at home. You choose the service you need on the site, and our team coordinates the doctor, nurse or technician who comes to you, the appointment and the report.",
+      "We serve homes in Amman and Zarqa. Services include doctor visits, home nursing, lab tests with sample collection at home, X-ray, ultrasound and ECG, and longer care programs. Every service shows its price before you order.",
     ],
-    faqTitle: "Frequently searched questions",
-    faqIntro:
-      "These answers reinforce the core topics Google expects around home healthcare, nursing, laboratory diagnostics, and imaging in Jordan.",
+    faqTitle: "Common questions",
+    faqIntro: "Short answers about how we work.",
     faqItems: [
       {
-        question: "What home healthcare services does Curevie provide in Jordan?",
+        question: "Is Curevie a hospital or a clinic?",
         answer:
-          "Curevie coordinates doctor home visits, home nursing, laboratory diagnostics, imaging support, rehabilitation-related services, and integrated home care programs for patients in Jordan.",
+          "No. Curevie coordinates home visits: we receive your order and arrange the specialist, the appointment and the report. In an emergency, call 911 or go to the nearest hospital.",
       },
       {
-        question: "Can patients request lab tests and imaging at home through Curevie?",
-        answer:
-          "Yes. Patients can browse lab diagnostics and imaging-related service pages, review available options, and submit a guided home-care request through the patient-facing Curevie experience.",
+        question: "Where do you serve?",
+        answer: "In Amman and Zarqa. Other governorates will be added later.",
       },
       {
-        question: "Does Curevie serve patients searching in Arabic and English?",
+        question: "Do I need an account to order?",
         answer:
-          "Yes. The public patient experience is available in both Arabic and English with localized service pages, metadata, internal links, and structured information for search engines.",
+          "No. You can order with your name and phone number, and follow the order from a private link. An account keeps your orders and reports in one place.",
       },
     ],
   },
   ar: {
-    eyebrow: "تغطية طبية مهيأة للبحث",
-    title: "صفحات الرعاية المنزلية مهيأة لنية البحث الطبية الحقيقية في الأردن",
+    eyebrow: "باختصار",
+    title: "ما هي كيورفي؟",
     paragraphs: [
-      "تساعد كيورفي المرضى في الأردن على طلب زيارة طبيب منزلية، والتمريض المنزلي، والتحاليل المنزلية، وخدمات الأشعة المنزلية، وبرامج الرعاية المنسقة عبر منصة طبية واحدة.",
-      "تمت تهيئة هذه الصفحة للكلمات التي يبحث عنها المرضى فعلًا بالعربي والإنجليزي مثل الرعاية المنزلية، التمريض المنزلي، المختبر المنزلي، التحاليل المنزلية، الأشعة المنزلية، الأشعة السينية المنزلية، والخدمات الطبية المنزلية في عمان ومختلف مناطق الأردن.",
+      "كيورفي منصة أردنية للرعاية الصحية في البيت. تختار الخدمة التي تحتاجها من الموقع، وفريقنا ينسّق الطبيب أو الممرض أو الفني الذي يأتي إليك، والموعد، والتقرير.",
+      "نخدم البيوت في عمّان والزرقاء. من خدماتنا زيارة الطبيب، والتمريض المنزلي، والتحاليل مع سحب العينة من البيت، والأشعة والألتراساوند وتخطيط القلب، وبرامج رعاية أطول. سعر كل خدمة ظاهر قبل أن تطلب.",
     ],
-    faqTitle: "أسئلة يبحث عنها المرضى كثيرًا",
-    faqIntro:
-      "هذه الإجابات تعزز الموضوعات الأساسية التي تتوقعها جوجل حول الرعاية الصحية المنزلية والتمريض والمختبر والأشعة داخل الأردن.",
+    faqTitle: "أسئلة متكررة",
+    faqIntro: "إجابات قصيرة عن طريقة عملنا.",
     faqItems: [
       {
-        question: "ما الخدمات الطبية المنزلية التي تقدمها كيورفي في الأردن؟",
+        question: "هل كيورفي مستشفى أو عيادة؟",
         answer:
-          "تنظم كيورفي زيارات الأطباء المنزلية، والتمريض المنزلي، وخدمات المختبر، وخدمات الأشعة، وبعض مسارات التأهيل، وبرامج الرعاية المنزلية المتكاملة للمرضى داخل الأردن.",
+          "لا. كيورفي تنسّق الزيارات المنزلية: نستقبل طلبك ونرتّب المختص والموعد والتقرير. في الحالات الطارئة اتصل على 911 أو توجّه إلى أقرب مستشفى.",
       },
       {
-        question: "هل يمكن طلب التحاليل أو الأشعة المنزلية عبر كيورفي؟",
-        answer:
-          "نعم. يمكن للمريض تصفح صفحات خدمات المختبر والأشعة، ومراجعة الخيارات المتاحة، ثم إرسال طلب رعاية منزلية موجه من خلال واجهة المريض في كيورفي.",
+        question: "أين تقدمون الخدمة؟",
+        answer: "في عمّان والزرقاء حالياً، وباقي المحافظات لاحقاً.",
       },
       {
-        question: "هل تدعم كيورفي البحث بالعربي والإنجليزي؟",
+        question: "هل أحتاج إلى حساب حتى أطلب؟",
         answer:
-          "نعم. تجربة المريض العامة متاحة بالعربية والإنجليزية مع صفحات خدمات مترجمة وروابط داخلية وبيانات منظمة تساعد محركات البحث على فهم كل مسار علاجي.",
+          "لا. يمكنك الطلب باسمك ورقم هاتفك ومتابعة الطلب من رابط خاص بك. الحساب يفيدك في حفظ طلباتك وتقاريرك في مكان واحد.",
       },
     ],
   },
@@ -115,44 +114,57 @@ const HOME_CONTENT: Record<SeoLocale, HomeSeoContent> = {
 
 const SERVICES_HUB_CONTENT: Record<SeoLocale, ServicesHubContent> = {
   en: {
-    eyebrow: "Medical service index",
-    title: "Browse home healthcare, nursing, laboratory, imaging, and care-program pages",
+    eyebrow: "All services",
+    title: "Healthcare services at home, with their prices",
     intro:
-      "This hub organizes the main Curevie service categories for patients searching for home medical care in Jordan, whether they are looking for doctor visits, nursing, lab tests, radiology, rehabilitation, or coordinated care programs.",
-    summary:
-      "Each category below links to an indexable page with localized metadata, structured data, internal links, and patient-facing service discovery designed for Google Search and real patient needs.",
-    faqTitle: "Services SEO FAQ",
+      "Choose the kind of care you need. Each page lists its services with their prices, and you can order from the same page.",
+    summary: "Available in Amman and Zarqa.",
+    faqTitle: "Before you order",
     faqItems: [
       {
-        question: "What can patients find on the Curevie services page?",
+        question: "Is the price on the site the price I pay?",
         answer:
-          "Patients can explore home doctor visits, home nursing, physical therapy, occupational therapy, lab diagnostics, imaging services, and coordinated care programs from one public medical directory.",
+          "Yes, the total is shown before you send the order. Single lab tests add one home-collection fee per order; lab packages already include it.",
       },
       {
-        question: "Why is the services page important for SEO?",
+        question: "How do I pay?",
+        answer: "By CliQ transfer, after the order is placed. The order page shows the amount and the transfer name.",
+      },
+      {
+        question: "What will you ask me for?",
         answer:
-          "A dedicated services hub helps search engines crawl all major medical categories from one place, understand topical relevance, and follow stronger internal links toward the detailed service pages.",
+          "Your name and phone number, the address, and one photo of the back of your ID card (or the passport photo page). We check them before sending anyone to a home.",
+      },
+      {
+        question: "What if it is an emergency?",
+        answer: "Do not wait for a home visit. Call 911 or go to the nearest hospital.",
       },
     ],
   },
   ar: {
-    eyebrow: "فهرس الخدمات الطبية",
-    title: "تصفح صفحات الرعاية المنزلية والتمريض والمختبر والأشعة وبرامج الرعاية",
-    intro:
-      "ينظم هذا الدليل العام فئات خدمات كيورفي الأساسية للمرضى الذين يبحثون عن رعاية طبية منزلية في الأردن، سواء كانوا يبحثون عن طبيب منزلي أو تمريض أو تحاليل أو أشعة أو تأهيل أو برامج رعاية منسقة.",
-    summary:
-      "كل فئة أدناه تقود إلى صفحة قابلة للفهرسة تحتوي على بيانات وصفية محلية وبيانات منظمة وروابط داخلية وتجربة استكشاف خدمات موجهة لمحركات البحث واحتياج المريض الحقيقي.",
-    faqTitle: "أسئلة شائعة حول صفحة الخدمات",
+    eyebrow: "كل الخدمات",
+    title: "خدمات الرعاية الصحية في البيت وأسعارها",
+    intro: "اختر نوع الرعاية التي تحتاجها. في كل صفحة تجد الخدمات وأسعارها، وتطلب من الصفحة نفسها.",
+    summary: "الخدمة متوفرة في عمّان والزرقاء.",
+    faqTitle: "قبل أن تطلب",
     faqItems: [
       {
-        question: "ماذا يجد المريض في صفحة خدمات كيورفي؟",
+        question: "هل السعر الظاهر على الموقع هو ما أدفعه؟",
         answer:
-          "يستطيع المريض استعراض زيارات الأطباء المنزلية، والتمريض المنزلي، والعلاج الطبيعي، والعلاج الوظيفي، وخدمات المختبر، وخدمات الأشعة، وبرامج الرعاية المنسقة من دليل طبي عام واحد.",
+          "نعم، يظهر لك الإجمالي قبل إرسال الطلب. الفحوصات المفردة يضاف إليها رسم واحد لسحب العينة من البيت لكل طلب، وباقات التحاليل سعرها يشمله.",
       },
       {
-        question: "لماذا تعتبر صفحة الخدمات مهمة في تحسين SEO؟",
+        question: "كيف أدفع؟",
+        answer: "بتحويل كليك بعد إرسال الطلب. صفحة الطلب تعرض المبلغ واسم التحويل.",
+      },
+      {
+        question: "ماذا ستطلبون مني؟",
         answer:
-          "لأن وجود صفحة خدمات رئيسية يساعد محركات البحث على الزحف إلى الفئات الطبية الأساسية من مكان واحد، وفهم الموضوعات التي يغطيها الموقع، وتتبع روابط داخلية أقوى نحو صفحات الخدمات التفصيلية.",
+          "الاسم ورقم الهاتف، والعنوان، وصورة واحدة لظهر بطاقة الهوية (أو صفحة الصورة في جواز السفر). نتأكد منها قبل إرسال أي زيارة.",
+      },
+      {
+        question: "ماذا لو كانت الحالة طارئة؟",
+        answer: "لا تنتظر زيارة منزلية. اتصل على 911 أو توجّه إلى أقرب مستشفى.",
       },
     ],
   },
@@ -164,401 +176,315 @@ const SERVICE_CONTENT: Record<
 > = {
   "medical-visits": {
     en: {
-      shortName: "Home Doctor Visits",
-      introTitle: "Doctor home visits in Jordan with a clearer patient path",
+      shortName: "Doctor home visits",
+      introTitle: "A doctor at your home",
       paragraphs: [
-        "The medical visits page targets patients searching for doctor at home, home physician visits, pediatric home visits, internal medicine home visits, and bedside clinical evaluation in Jordan.",
-        "Curevie connects the patient-facing search experience to a guided request flow so that users looking for home doctor support in Amman or across Jordan can move from search intent to coordinated care without a generic intake process.",
+        "Choose this when you want a doctor to see the patient at home: an examination visit, a visit by a doctor and a nurse together, or an assessment for an older adult. There is also an online consultation when you want to talk to a doctor first.",
+        "After you order, we contact you to confirm the appointment. The visit report is saved with your order so you can go back to it.",
       ],
-      benefits: [
-        "Targets doctor at home and home visit keywords in Arabic and English",
-        "Supports patients seeking bedside assessment without clinic travel",
-        "Links directly into a structured medical request flow",
-      ],
-      faqTitle: "Home doctor visit questions",
+      faqTitle: "Questions about doctor visits",
       faqItems: [
         {
-          question: "Can I request a doctor home visit through Curevie?",
-          answer:
-            "Yes. Patients can open the medical visits page, review the available care options, and submit a guided request for home medical support through Curevie.",
+          question: "What should I have ready for the visit?",
+          answer: "The patient's current medicines, and any recent reports, lab results or scans.",
         },
         {
-          question: "Who is this page built for?",
-          answer:
-            "It is built for patients and families searching for doctor home visits, pediatric support, internal medicine follow-up, and coordinated bedside medical care in Jordan.",
+          question: "What is the difference between a doctor visit and a comprehensive visit?",
+          answer: "The doctor visit is one doctor. The comprehensive visit is a doctor and a nurse in the same visit.",
+        },
+        {
+          question: "Can I order the visit for my parents?",
+          answer: "Yes. Enter the patient's name and address, and a phone number we can reach you on.",
         },
       ],
-      relatedSlugs: ["home-nursing", "lab-diagnostics", "care-programs"],
+      relatedSlugs: ["home-nursing", "lab-diagnostics", "imaging"],
     },
     ar: {
       shortName: "زيارات الطبيب المنزلية",
-      introTitle: "زيارات طبيب منزلية في الأردن بمسار أوضح للمريض",
+      introTitle: "طبيب في بيتك",
       paragraphs: [
-        "تستهدف صفحة الزيارات الطبية المرضى الذين يبحثون عن طبيب منزلي أو زيارة طبيب منزلية أو طبيب أطفال منزلي أو طبيب باطنية منزلي أو تقييم طبي بجانب السرير داخل الأردن.",
-        "تربط كيورفي تجربة البحث العامة بمسار طلب منظم حتى يتمكن المستخدم الذي يبحث عن طبيب منزلي في عمان أو في مختلف مناطق الأردن من الانتقال من نية البحث إلى رعاية منسقة دون نموذج عام مشتت.",
+        "اختر هذا القسم عندما تريد أن يرى الطبيب المريض في البيت: زيارة فحص، أو زيارة طبيب وممرض معاً، أو تقييم لكبار السن. وتوجد أيضاً استشارة عن بُعد إذا أردت أن تتحدث مع طبيب أولاً.",
+        "بعد الطلب نتواصل معك لتأكيد الموعد. وتقرير الزيارة يُحفظ مع طلبك لترجع إليه.",
       ],
-      benefits: [
-        "تستهدف كلمات الطبيب المنزلي وزيارات الطبيب بالعربي والإنجليزي",
-        "تخدم المرضى الذين يحتاجون تقييمًا طبيًا دون الذهاب إلى العيادة",
-        "تنقل المستخدم مباشرة إلى مسار طلب طبي منظم",
-      ],
-      faqTitle: "أسئلة شائعة حول الطبيب المنزلي",
+      faqTitle: "أسئلة عن زيارة الطبيب",
       faqItems: [
         {
-          question: "هل يمكن طلب زيارة طبيب منزلية عبر كيورفي؟",
-          answer:
-            "نعم. يستطيع المريض فتح صفحة الزيارات الطبية، ومراجعة الخيارات المتاحة، ثم إرسال طلب موجه للحصول على دعم طبي منزلي عبر كيورفي.",
+          question: "ماذا أجهّز قبل الزيارة؟",
+          answer: "أدوية المريض الحالية، وأي تقارير أو تحاليل أو صور أشعة حديثة.",
         },
         {
-          question: "لمن صممت هذه الصفحة؟",
-          answer:
-            "صممت للمرضى والعائلات الذين يبحثون عن طبيب منزلي أو متابعة أطفال أو متابعة باطنية أو رعاية طبية منزلية منظمة في الأردن.",
+          question: "ما الفرق بين زيارة الطبيب والزيارة الشاملة؟",
+          answer: "زيارة الطبيب يحضر فيها طبيب واحد. الزيارة الشاملة يحضر فيها طبيب وممرض في الزيارة نفسها.",
+        },
+        {
+          question: "هل أقدر أطلب الزيارة لوالدي أو والدتي؟",
+          answer: "نعم. اكتب اسم المريض وعنوانه، ورقم هاتف نستطيع التواصل معك عليه.",
         },
       ],
-      relatedSlugs: ["home-nursing", "lab-diagnostics", "care-programs"],
+      relatedSlugs: ["home-nursing", "lab-diagnostics", "imaging"],
     },
   },
   "home-nursing": {
     en: {
-      shortName: "Home Nursing",
-      introTitle: "Professional nursing at home for ongoing clinical support",
+      shortName: "Home nursing",
+      introTitle: "Nursing care at home",
       paragraphs: [
-        "This page supports searches around home nursing, bedside nursing, wound dressing at home, injections at home, and ongoing nursing follow-up in Jordan.",
-        "It is designed to capture nursing-related search demand while giving patients a direct, structured way to request home nursing through Curevie.",
+        "A nurse comes for one task, such as a dressing change, an injection, a cannula or a urinary catheter, or stays for an 8 or 12 hour shift with a patient after surgery or an older adult.",
+        "For injections and medicines, the nurse follows the doctor's prescription, so please have it ready.",
       ],
-      benefits: [
-        "Matches home nursing and bedside care intent",
-        "Supports follow-up care, wound care, and nursing interventions",
-        "Keeps patients inside a guided request journey",
-      ],
-      faqTitle: "Home nursing questions",
+      faqTitle: "Questions about home nursing",
       faqItems: [
         {
-          question: "Does Curevie offer home nursing in Jordan?",
-          answer:
-            "Yes. Curevie provides a dedicated home nursing page where patients can review services and begin a guided request for professional nursing care at home.",
+          question: "Do I need a prescription for an injection?",
+          answer: "Yes. The nurse gives injections and medicines according to the doctor's prescription.",
         },
         {
-          question: "What kinds of needs does home nursing cover?",
-          answer:
-            "Common examples include injections, wound dressing, bedside monitoring, and ongoing nursing support coordinated through the Curevie platform.",
+          question: "What is the difference between the 8 hour and 12 hour services?",
+          answer: "The length of the nurse's stay with the patient. The price of each is shown on the page.",
+        },
+        {
+          question: "Can I order care for a full month?",
+          answer: "Yes. Care programs include elderly care for 30 days, 8 or 12 hours a day.",
         },
       ],
-      relatedSlugs: ["medical-visits", "physical-therapy", "care-programs"],
+      relatedSlugs: ["care-programs", "medical-visits", "lab-diagnostics"],
     },
     ar: {
       shortName: "التمريض المنزلي",
-      introTitle: "تمريض منزلي احترافي للدعم السريري المستمر",
+      introTitle: "رعاية تمريضية في البيت",
       paragraphs: [
-        "تدعم هذه الصفحة عمليات البحث حول التمريض المنزلي، والتمريض بجانب السرير، وتضميد الجروح في المنزل، والحقن المنزلية، والمتابعة التمريضية المستمرة داخل الأردن.",
-        "تم تصميمها لالتقاط نية البحث المرتبطة بالتمريض، مع منح المريض طريقة واضحة ومنظمة لطلب التمريض المنزلي عبر كيورفي.",
+        "يأتي الممرض لمهمة واحدة مثل تغيير ضماد أو حقنة أو كانيولا أو قسطرة بولية، أو يبقى مناوبة من 8 أو 12 ساعة مع مريض بعد عملية أو مع كبير في السن.",
+        "في الحقن والأدوية يلتزم الممرض بوصفة الطبيب، لذلك جهّزها قبل الزيارة.",
       ],
-      benefits: [
-        "تطابق نية البحث الخاصة بالتمريض المنزلي والرعاية بجانب السرير",
-        "تخدم احتياجات الحقن وتضميد الجروح والمتابعة التمريضية",
-        "تبقي المريض داخل رحلة طلب موجهة وواضحة",
-      ],
-      faqTitle: "أسئلة شائعة حول التمريض المنزلي",
+      faqTitle: "أسئلة عن التمريض المنزلي",
       faqItems: [
         {
-          question: "هل توفر كيورفي خدمة التمريض المنزلي في الأردن؟",
-          answer:
-            "نعم. توفر كيورفي صفحة مخصصة للتمريض المنزلي تتيح للمريض مراجعة الخدمات وبدء طلب موجه للحصول على رعاية تمريضية احترافية في المنزل.",
+          question: "هل أحتاج إلى وصفة طبية للحقنة؟",
+          answer: "نعم. يعطي الممرض الحقن والأدوية حسب وصفة الطبيب.",
         },
         {
-          question: "ما نوع الاحتياجات التي يغطيها التمريض المنزلي؟",
-          answer:
-            "من الأمثلة الشائعة الحقن، وتضميد الجروح، والمتابعة بجانب السرير، والدعم التمريضي المستمر الذي يتم تنسيقه عبر منصة كيورفي.",
+          question: "ما الفرق بين خدمة 8 ساعات و12 ساعة؟",
+          answer: "مدة بقاء الممرض مع المريض. وسعر كل واحدة ظاهر في الصفحة.",
+        },
+        {
+          question: "هل يمكن طلب رعاية لشهر كامل؟",
+          answer: "نعم. برامج الرعاية فيها رعاية كبار السن لمدة 30 يوماً، 8 أو 12 ساعة يومياً.",
         },
       ],
-      relatedSlugs: ["medical-visits", "physical-therapy", "care-programs"],
+      relatedSlugs: ["care-programs", "medical-visits", "lab-diagnostics"],
     },
   },
   "physical-therapy": {
     en: {
-      shortName: "Physical Therapy at Home",
-      introTitle: "Physical therapy sessions built for home recovery",
+      shortName: "Physical therapy at home",
+      introTitle: "Physical therapy sessions at home",
       paragraphs: [
-        "This page is aligned with searches for physical therapy at home, physiotherapy at home, rehabilitation at home, mobility recovery, and home recovery support in Jordan.",
-        "Patients who need rehabilitation after injury, surgery, or reduced mobility can use this page to discover relevant services and enter the correct request flow.",
+        "These sessions are planned for people who want to work on movement, balance or recovery after surgery without travelling to a centre.",
+        "The service is not open for orders yet. The page lists what we are preparing.",
       ],
-      benefits: [
-        "Targets home physiotherapy and rehabilitation keywords",
-        "Supports mobility recovery inside the home environment",
-        "Improves topical depth beyond general medical care terms",
-      ],
-      faqTitle: "Physical therapy questions",
+      faqTitle: "Questions about physical therapy",
       faqItems: [
         {
-          question: "Can I book physical therapy at home?",
-          answer:
-            "Yes. The physical therapy page is designed for patients who want to explore rehabilitation-related services and submit a coordinated home-care request.",
-        },
-        {
-          question: "Why is a dedicated therapy page useful?",
-          answer:
-            "It helps patients searching for physiotherapy or rehabilitation land on a page that directly matches their intent instead of a broad medical page.",
+          question: "Can I order physical therapy now?",
+          answer: "Not yet. When it opens, the order button on this page will start working.",
         },
       ],
-      relatedSlugs: ["occupational-therapy", "home-nursing", "care-programs"],
+      relatedSlugs: ["home-nursing", "medical-visits", "care-programs"],
     },
     ar: {
       shortName: "العلاج الطبيعي المنزلي",
-      introTitle: "جلسات علاج طبيعي مهيأة للتعافي داخل المنزل",
+      introTitle: "جلسات علاج طبيعي في البيت",
       paragraphs: [
-        "تتوافق هذه الصفحة مع عمليات البحث عن العلاج الطبيعي المنزلي، والفيزيوثيرابي المنزلي، والتأهيل المنزلي، واستعادة الحركة، ودعم التعافي داخل الأردن.",
-        "يستطيع المرضى الذين يحتاجون إلى إعادة تأهيل بعد إصابة أو جراحة أو ضعف في الحركة استخدام هذه الصفحة لاكتشاف الخدمات المناسبة والدخول إلى مسار الطلب الصحيح.",
+        "هذه الجلسات لمن يريد العمل على الحركة أو التوازن أو التعافي بعد عملية دون الذهاب إلى مركز.",
+        "الخدمة غير متاحة للطلب بعد، والصفحة تعرض ما نحضّر له.",
       ],
-      benefits: [
-        "تستهدف كلمات العلاج الطبيعي والتأهيل المنزلي",
-        "تدعم استعادة الحركة داخل البيئة المنزلية",
-        "توسع العمق الموضوعي للموقع خارج المصطلحات الطبية العامة",
-      ],
-      faqTitle: "أسئلة شائعة حول العلاج الطبيعي",
+      faqTitle: "أسئلة عن العلاج الطبيعي",
       faqItems: [
         {
-          question: "هل يمكن حجز علاج طبيعي منزلي؟",
-          answer:
-            "نعم. صممت صفحة العلاج الطبيعي للمرضى الذين يريدون استعراض خدمات التأهيل وإرسال طلب رعاية منزلية منسق.",
-        },
-        {
-          question: "لماذا تفيد صفحة علاج طبيعي مخصصة في SEO؟",
-          answer:
-            "لأنها تجعل المريض الذي يبحث عن علاج طبيعي أو تأهيل يصل إلى صفحة تطابق نيته مباشرة بدل الهبوط على صفحة طبية عامة.",
+          question: "هل أقدر أطلب العلاج الطبيعي الآن؟",
+          answer: "ليس بعد. عندما تبدأ الخدمة سيعمل زر الطلب في هذه الصفحة.",
         },
       ],
-      relatedSlugs: ["occupational-therapy", "home-nursing", "care-programs"],
+      relatedSlugs: ["home-nursing", "medical-visits", "care-programs"],
     },
   },
   "occupational-therapy": {
     en: {
-      shortName: "Occupational Therapy at Home",
-      introTitle: "Occupational therapy focused on daily independence at home",
+      shortName: "Occupational therapy at home",
+      introTitle: "Help with daily activities at home",
       paragraphs: [
-        "This page targets occupational therapy at home, functional therapy, daily living support, and independence-focused rehabilitation queries in Jordan.",
-        "It helps Curevie build stronger coverage around therapy-related search terms while giving patients a page that explains the purpose of home occupational therapy clearly.",
+        "Occupational therapy works on everyday tasks such as dressing, eating and moving safely around the house, for adults and children.",
+        "The service is not open for orders yet. The page lists what we are preparing.",
       ],
-      benefits: [
-        "Targets occupational and functional therapy keywords",
-        "Supports daily activity and independence-related intent",
-        "Creates stronger topical breadth across rehabilitation topics",
-      ],
-      faqTitle: "Occupational therapy questions",
+      faqTitle: "Questions about occupational therapy",
       faqItems: [
         {
-          question: "Who should use the occupational therapy page?",
-          answer:
-            "Patients and families looking for support with daily function, routine independence, and structured occupational therapy at home can use this page as their starting point.",
-        },
-        {
-          question: "How does this page help search visibility?",
-          answer:
-            "It gives search engines a specific URL and content cluster for occupational therapy instead of burying the topic under broader home-care pages.",
+          question: "Can I order occupational therapy now?",
+          answer: "Not yet. When it opens, the order button on this page will start working.",
         },
       ],
-      relatedSlugs: ["physical-therapy", "home-nursing", "care-programs"],
+      relatedSlugs: ["home-nursing", "medical-visits", "care-programs"],
     },
     ar: {
       shortName: "العلاج الوظيفي المنزلي",
-      introTitle: "علاج وظيفي يركز على الاستقلالية اليومية داخل المنزل",
+      introTitle: "مساعدة في أنشطة الحياة اليومية",
       paragraphs: [
-        "تستهدف هذه الصفحة عمليات البحث عن العلاج الوظيفي المنزلي، والعلاج الوظيفي، ودعم الأنشطة اليومية، والتأهيل المرتبط بالاستقلالية داخل الأردن.",
-        "كما تساعد كيورفي على بناء تغطية أقوى لمصطلحات العلاج والتأهيل، مع منح المريض صفحة تشرح هدف العلاج الوظيفي المنزلي بشكل واضح.",
+        "يعمل العلاج الوظيفي على مهام الحياة اليومية مثل اللبس والأكل والحركة الآمنة داخل البيت، للكبار والأطفال.",
+        "الخدمة غير متاحة للطلب بعد، والصفحة تعرض ما نحضّر له.",
       ],
-      benefits: [
-        "تستهدف كلمات العلاج الوظيفي والدعم الوظيفي اليومي",
-        "تخدم نية البحث المرتبطة بالاستقلالية والأنشطة اليومية",
-        "تبني اتساعًا موضوعيًا أقوى في مجال التأهيل المنزلي",
-      ],
-      faqTitle: "أسئلة شائعة حول العلاج الوظيفي",
+      faqTitle: "أسئلة عن العلاج الوظيفي",
       faqItems: [
         {
-          question: "من الذي يستفيد من صفحة العلاج الوظيفي؟",
-          answer:
-            "يستفيد منها المرضى والعائلات الذين يبحثون عن دعم للوظائف اليومية والاستقلالية والعودة إلى الروتين الطبيعي من خلال علاج وظيفي منزلي منظم.",
-        },
-        {
-          question: "كيف تساعد هذه الصفحة في الظهور على محركات البحث؟",
-          answer:
-            "لأنها تمنح محركات البحث رابطًا ومحتوى مخصصًا للعلاج الوظيفي بدل دفن هذا الموضوع داخل صفحات الرعاية العامة.",
+          question: "هل أقدر أطلب العلاج الوظيفي الآن؟",
+          answer: "ليس بعد. عندما تبدأ الخدمة سيعمل زر الطلب في هذه الصفحة.",
         },
       ],
-      relatedSlugs: ["physical-therapy", "home-nursing", "care-programs"],
+      relatedSlugs: ["home-nursing", "medical-visits", "care-programs"],
     },
   },
   imaging: {
     en: {
-      shortName: "Home Imaging and Radiology",
-      introTitle: "Portable imaging and radiology pages aligned with home diagnostics searches",
+      shortName: "Imaging at home",
+      introTitle: "X-ray, ultrasound and heart tests at home",
       paragraphs: [
-        "The imaging page is built for searches such as home imaging, portable radiology, radiology at home, X-ray at home, and diagnostic imaging in Jordan.",
-        "By giving imaging its own category page, Curevie can compete more directly on medical imaging intent instead of forcing radiology searches into a generic medical-services experience.",
+        "The technician brings a portable device to the patient: X-ray for the chest, spine, bones and joints, ultrasound, Doppler, echocardiography and ECG.",
+        "This helps when the patient finds it hard to move. Have the doctor's request ready so the right area is examined.",
       ],
-      benefits: [
-        "Targets radiology, imaging, and X-ray terms",
-        "Supports patients seeking diagnostics without travel",
-        "Strengthens topical coverage around home medical diagnostics",
-      ],
-      faqTitle: "Imaging questions",
+      faqTitle: "Questions about imaging at home",
       faqItems: [
         {
-          question: "Does Curevie have a page for home imaging and radiology?",
-          answer:
-            "Yes. Patients can browse the imaging page to review available options and start a guided home-care request for radiology-related support.",
+          question: "What does \"per case\" mean in the price?",
+          answer: "The price is for one examination of the area you choose.",
         },
         {
-          question: "Why mention X-ray and imaging terms directly?",
-          answer:
-            "Because patients often search using very specific diagnostic words such as radiology, imaging, and X-ray, and those terms should be represented clearly on the page.",
+          question: "How do I know which exam to choose?",
+          answer: "Choose the exam written in your doctor's request. If you are not sure, contact us before ordering.",
+        },
+        {
+          question: "What should I prepare at home?",
+          answer: "The doctor's request, earlier scans if you have them, and some free space around the patient.",
         },
       ],
-      relatedSlugs: ["lab-diagnostics", "medical-visits", "care-programs"],
+      relatedSlugs: ["medical-visits", "lab-diagnostics", "home-nursing"],
     },
     ar: {
-      shortName: "الأشعة والتصوير المنزلي",
-      introTitle: "صفحات الأشعة والتصوير المتنقل المتوافقة مع بحث التشخيص المنزلي",
+      shortName: "الأشعة والتصوير في البيت",
+      introTitle: "أشعة وألتراساوند وفحوصات قلب في البيت",
       paragraphs: [
-        "تم بناء صفحة الأشعة لاستهداف عمليات البحث مثل الأشعة المنزلية، والتصوير المتنقل، والأشعة في المنزل، والأشعة السينية المنزلية، والتصوير التشخيصي في الأردن.",
-        "ومن خلال منح الأشعة صفحة فئة مستقلة، تستطيع كيورفي المنافسة مباشرة على نية البحث المرتبطة بالتصوير الطبي بدل دفع هذه الزيارات إلى تجربة خدمات طبية عامة.",
+        "يحضر الفني جهازاً متنقلاً إلى المريض: أشعة سينية للصدر والعمود الفقري والعظام والمفاصل، وألتراساوند، ودوبلر، وإيكو، وتخطيط قلب.",
+        "يفيد هذا عندما تكون حركة المريض صعبة. جهّز طلب الطبيب حتى يُصوَّر المكان الصحيح.",
       ],
-      benefits: [
-        "تستهدف مصطلحات الأشعة والتصوير والأشعة السينية",
-        "تخدم المرضى الذين يحتاجون تشخيصًا دون عناء التنقل",
-        "تعزز التغطية الموضوعية حول التشخيص الطبي المنزلي",
-      ],
-      faqTitle: "أسئلة شائعة حول الأشعة",
+      faqTitle: "أسئلة عن الأشعة في البيت",
       faqItems: [
         {
-          question: "هل لدى كيورفي صفحة مخصصة للأشعة المنزلية؟",
-          answer:
-            "نعم. يستطيع المرضى تصفح صفحة الأشعة لمراجعة الخيارات المتاحة ثم بدء طلب رعاية منزلية موجه لخدمات التصوير أو الأشعة.",
+          question: "ماذا تعني «للحالة الواحدة» في السعر؟",
+          answer: "السعر لفحص واحد للمنطقة التي تختارها.",
         },
         {
-          question: "لماذا يجب ذكر كلمات الأشعة وX-ray بوضوح؟",
-          answer:
-            "لأن المرضى كثيرًا ما يبحثون بمصطلحات تشخيصية دقيقة مثل الأشعة وX-ray والتصوير، ومن المهم أن تظهر هذه الكلمات بوضوح على الصفحة.",
+          question: "كيف أعرف أي فحص أختار؟",
+          answer: "اختر الفحص المكتوب في طلب الطبيب. وإذا لم تكن متأكداً تواصل معنا قبل الطلب.",
+        },
+        {
+          question: "ماذا أجهّز في البيت؟",
+          answer: "طلب الطبيب، والصور السابقة إن وجدت، ومساحة فارغة حول المريض.",
         },
       ],
-      relatedSlugs: ["lab-diagnostics", "medical-visits", "care-programs"],
+      relatedSlugs: ["medical-visits", "lab-diagnostics", "home-nursing"],
     },
   },
   "lab-diagnostics": {
     en: {
-      shortName: "Home Lab Tests and Diagnostics",
-      introTitle: "Laboratory diagnostics pages tuned for home lab demand",
+      shortName: "Lab tests at home",
+      introTitle: "Lab tests with collection at home",
       paragraphs: [
-        "The lab diagnostics page is aligned with searches such as home lab, lab tests at home, blood tests at home, sample collection at home, and diagnostic laboratory services in Jordan.",
-        "This page helps Curevie compete on both broad laboratory keywords and more specific test-related terms by connecting service discovery with a structured request path.",
+        "Choose single tests or a ready package, and a technician comes to collect the sample at home. The results are added to your order.",
+        "Tests that need fasting are marked. Single tests add one home-collection fee per order, however many tests you choose; packages already include the visit.",
       ],
-      benefits: [
-        "Targets home lab, lab test, and sample collection queries",
-        "Supports patients looking for diagnostics from home",
-        "Connects catalog browsing to a booking-oriented request flow",
-      ],
-      faqTitle: "Laboratory questions",
+      faqTitle: "Questions about lab tests at home",
       faqItems: [
         {
-          question: "Can patients request lab diagnostics from home?",
-          answer:
-            "Yes. Curevie provides a public lab diagnostics page where patients can review available options and initiate a guided request for laboratory support at home.",
+          question: "Do I pay the collection fee for every test?",
+          answer: "No. It is added once per order, and it is not added when the order has a lab package.",
         },
         {
-          question: "Does this page help for search terms like blood test at home?",
-          answer:
-            "Yes. The page is structured to cover broad home laboratory demand, including lab tests, blood tests, and home sample collection queries.",
+          question: "How do I know if I need to fast?",
+          answer: "Tests and packages that need fasting carry a fasting label. Ask your doctor about your medicines.",
+        },
+        {
+          question: "Can I order with my insurance?",
+          answer: "There is an insurance request on this page. We check it with the lab, then tell you the amount to pay before you confirm.",
         },
       ],
-      relatedSlugs: ["imaging", "medical-visits", "care-programs"],
+      relatedSlugs: ["medical-visits", "home-nursing", "imaging"],
     },
     ar: {
-      shortName: "تحاليل ومختبر منزلي",
-      introTitle: "صفحات مختبر وتحاليل مهيأة لطلب المختبر المنزلي",
+      shortName: "التحاليل المنزلية",
+      introTitle: "تحاليل مع سحب العينة من البيت",
       paragraphs: [
-        "تتوافق صفحة تشخيصات المختبر مع عمليات البحث مثل المختبر المنزلي، والتحاليل المنزلية، وتحاليل الدم في المنزل، وسحب العينات المنزلية، وخدمات المختبر التشخيصي في الأردن.",
-        "وتساعد هذه الصفحة كيورفي على المنافسة في الكلمات العامة الخاصة بالمختبر وكذلك المصطلحات الدقيقة المتعلقة بالفحوصات، عبر ربط استكشاف الخدمة بمسار طلب منظم.",
+        "اختر فحوصات مفردة أو باقة جاهزة، ويأتي الفني لسحب العينة من بيتك. وتُضاف النتائج إلى طلبك.",
+        "الفحوصات التي تحتاج صياماً عليها علامة. الفحوصات المفردة يضاف إليها رسم سحب واحد لكل طلب مهما كان عددها، والباقات سعرها يشمل الزيارة.",
       ],
-      benefits: [
-        "تستهدف كلمات المختبر المنزلي والتحاليل وسحب العينات",
-        "تخدم المرضى الذين يريدون تشخيصًا من المنزل",
-        "تربط التصفح داخل الدليل بمسار طلب قابل للتنفيذ",
-      ],
-      faqTitle: "أسئلة شائعة حول المختبر",
+      faqTitle: "أسئلة عن التحاليل المنزلية",
       faqItems: [
         {
-          question: "هل يمكن للمريض طلب التحاليل المنزلية عبر كيورفي؟",
-          answer:
-            "نعم. توفر كيورفي صفحة عامة للمختبر تتيح للمريض مراجعة الخيارات المتاحة وبدء طلب موجه للحصول على دعم مختبري من المنزل.",
+          question: "هل أدفع رسم السحب على كل فحص؟",
+          answer: "لا. يضاف مرة واحدة على الطلب، ولا يضاف إذا كان في الطلب باقة تحاليل.",
         },
         {
-          question: "هل تساعد هذه الصفحة في كلمات مثل تحليل دم منزلي؟",
-          answer:
-            "نعم. تم تنظيم الصفحة لتغطي الطلب العام على المختبر المنزلي، بما يشمل التحاليل وتحاليل الدم وسحب العينات من المنزل.",
+          question: "كيف أعرف إن كنت أحتاج إلى صيام؟",
+          answer: "الفحوصات والباقات التي تحتاج صياماً عليها علامة «صيام». واسأل طبيبك عن أدويتك.",
+        },
+        {
+          question: "هل أقدر أطلب عن طريق التأمين؟",
+          answer: "يوجد في هذه الصفحة طلب خاص بالتأمين. نراجعه مع المختبر ثم نخبرك بالمبلغ المطلوب قبل أن توافق.",
         },
       ],
-      relatedSlugs: ["imaging", "medical-visits", "care-programs"],
+      relatedSlugs: ["medical-visits", "home-nursing", "imaging"],
     },
   },
   "care-programs": {
     en: {
-      shortName: "Integrated Home Care Programs",
-      introTitle: "Coordinated home care programs for complex patient journeys",
+      shortName: "Home care programs",
+      introTitle: "Care over several visits",
       paragraphs: [
-        "The care programs page supports searches around home care programs, integrated care, long-term home care coordination, and bundled medical support in Jordan.",
-        "It gives Curevie a stronger page for complex-care intent where patients are not searching for a single isolated service, but for a managed and coordinated medical journey at home.",
+        "A program is a set of visits ordered once with one price: elderly care for 30 days, 8 or 12 hours a day, or 10 wound-care sessions after surgery.",
+        "Here you also find the dual visit, where a doctor and a nurse come together.",
       ],
-      benefits: [
-        "Targets broader integrated-care and home care program intent",
-        "Supports longer and more complex patient journeys",
-        "Improves internal linking across multiple service lines",
-      ],
-      faqTitle: "Care program questions",
+      faqTitle: "Questions about care programs",
       faqItems: [
         {
-          question: "What is a care program on Curevie?",
-          answer:
-            "A care program combines multiple services under one coordinated patient journey, helping families manage more complex needs through a unified path.",
+          question: "Is the price per day or for the whole program?",
+          answer: "For the whole program. The number of days or sessions is written in the program's name.",
         },
         {
-          question: "Why is this page different from a single service page?",
-          answer:
-            "Because some patients are searching for coordinated care rather than one isolated appointment, and this page is designed to match that broader intent.",
+          question: "Can I try one visit first?",
+          answer: "Yes. The home nursing page has single visits and single 8 or 12 hour shifts.",
         },
       ],
-      relatedSlugs: ["medical-visits", "home-nursing", "lab-diagnostics"],
+      relatedSlugs: ["home-nursing", "medical-visits", "lab-diagnostics"],
     },
     ar: {
-      shortName: "برامج الرعاية المنزلية المتكاملة",
-      introTitle: "برامج رعاية منزلية منسقة للحالات العلاجية الأكثر تعقيدًا",
+      shortName: "برامج الرعاية المنزلية",
+      introTitle: "رعاية على أكثر من زيارة",
       paragraphs: [
-        "تدعم صفحة برامج الرعاية عمليات البحث حول برامج الرعاية المنزلية، والرعاية المتكاملة، وتنسيق الرعاية طويلة المدى، والدعم الطبي المجمّع داخل الأردن.",
-        "كما تمنح كيورفي صفحة أقوى لنية البحث المرتبطة بالرعاية المعقدة، حين لا يبحث المريض عن خدمة واحدة منفصلة بل عن رحلة طبية منزلية مدارة ومنسقة.",
+        "البرنامج مجموعة زيارات تطلبها مرة واحدة بسعر واحد: رعاية كبار السن لمدة 30 يوماً، 8 أو 12 ساعة يومياً، أو 10 جلسات عناية بالجروح بعد العمليات.",
+        "وتجد هنا أيضاً الزيارة المزدوجة التي يحضر فيها طبيب وممرض معاً.",
       ],
-      benefits: [
-        "تستهدف نية البحث الأوسع المرتبطة بالرعاية المتكاملة",
-        "تخدم رحلات المرضى الأطول والأكثر تعقيدًا",
-        "تعزز الربط الداخلي بين عدة مسارات خدمية",
-      ],
-      faqTitle: "أسئلة شائعة حول برامج الرعاية",
+      faqTitle: "أسئلة عن برامج الرعاية",
       faqItems: [
         {
-          question: "ما المقصود ببرنامج الرعاية في كيورفي؟",
-          answer:
-            "برنامج الرعاية يجمع عدة خدمات ضمن رحلة مريض واحدة ومنسقة، ما يساعد العائلات على إدارة الاحتياجات المعقدة من خلال مسار موحد.",
+          question: "هل السعر لليوم أم للبرنامج كله؟",
+          answer: "للبرنامج كله. وعدد الأيام أو الجلسات مكتوب في اسم البرنامج.",
         },
         {
-          question: "لماذا تختلف هذه الصفحة عن صفحة خدمة واحدة؟",
-          answer:
-            "لأن بعض المرضى يبحثون عن رعاية منسقة وليس مجرد موعد منفرد، وقد صممت هذه الصفحة لتطابق هذه النية الأوسع في البحث.",
+          question: "هل أقدر أجرّب زيارة واحدة أولاً؟",
+          answer: "نعم. صفحة التمريض المنزلي فيها زيارات مفردة ومناوبات مفردة من 8 أو 12 ساعة.",
         },
       ],
-      relatedSlugs: ["medical-visits", "home-nursing", "lab-diagnostics"],
+      relatedSlugs: ["home-nursing", "medical-visits", "lab-diagnostics"],
     },
   },
 };
-
-export function getOrganizationName(locale: SeoLocale) {
-  return ORGANIZATION_NAME[locale];
-}
 
 export function getHomeSeoContent(locale: SeoLocale) {
   return HOME_CONTENT[locale];
@@ -575,39 +501,47 @@ export function getServiceCategorySeoContent(
   return SERVICE_CONTENT[slug][locale];
 }
 
+/* ------------------------------------------------------------------ structured data */
+
+/** One id for the organization on every page and in both languages, so search engines see one entity. */
+const ORGANIZATION_ID = `${SITE_URL}/#organization`;
+const WEBSITE_ID = `${SITE_URL}/#website`;
+
+/** Cities served today (owner decision R-022). Extend it when another governorate opens. */
+function serviceAreas(locale: SeoLocale) {
+  return (locale === "ar" ? ["عمّان", "الزرقاء"] : ["Amman", "Zarqa"]).map((name) => ({
+    "@type": "City",
+    name,
+    containedInPlace: { "@type": "Country", name: locale === "ar" ? "الأردن" : "Jordan" },
+  }));
+}
+
+/**
+ * Curevie coordinates care, so it is a plain Organization. Do not change the type to a clinic, laboratory or
+ * medical business unless the company holds that licence.
+ */
 export function buildOrganizationSchema(locale: SeoLocale) {
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
-    "@id": `${SITE_URL}#organization`,
-    name: getOrganizationName(locale),
-    alternateName:
-      locale === "ar"
-        ? ["Curevie", "كيورفاي", "كيوريفاي"]
-        : ["كيورفي", "Curevie Jordan"],
-    url: SITE_URL,
-    logo: buildAbsoluteUrl("/icon.png"),
-    image: buildAbsoluteUrl("/3.png"),
+    "@id": ORGANIZATION_ID,
+    name: SITE_NAME[locale],
+    alternateName: SITE_NAME[locale === "ar" ? "en" : "ar"],
+    description: HOME_CONTENT[locale].paragraphs[0],
+    url: `${SITE_URL}/`,
+    logo: buildAbsoluteUrl("/pwa-512.png"),
     email: SUPPORT_EMAIL_HREF,
+    telephone: SUPPORT_PHONE_HREF.replace("tel:", ""),
     sameAs: [SUPPORT_INSTAGRAM_URL],
-    areaServed: {
-      "@type": "Country",
-      name: "Jordan",
+    areaServed: serviceAreas(locale),
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: "customer service",
+      telephone: SUPPORT_PHONE_HREF.replace("tel:", ""),
+      email: SUPPORT_EMAIL_HREF,
+      areaServed: "JO",
+      availableLanguage: ["ar", "en"],
     },
-    address: {
-      "@type": "PostalAddress",
-      addressLocality: SUPPORT_LOCATION_LABEL,
-      addressCountry: "JO",
-    },
-    contactPoint: [
-      {
-        "@type": "ContactPoint",
-        contactType: locale === "ar" ? "دعم المرضى" : "patient support",
-        email: SUPPORT_EMAIL_HREF,
-        areaServed: "JO",
-        availableLanguage: ["ar", "en"],
-      },
-    ],
   };
 }
 
@@ -615,19 +549,16 @@ export function buildWebSiteSchema(locale: SeoLocale) {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    "@id": `${SITE_URL}#website`,
-    url: SITE_URL,
-    name: getOrganizationName(locale),
-    publisher: {
-      "@id": `${SITE_URL}#organization`,
-    },
-    inLanguage: locale,
+    "@id": WEBSITE_ID,
+    url: `${SITE_URL}/`,
+    name: SITE_NAME[locale],
+    alternateName: SITE_NAME[locale === "ar" ? "en" : "ar"],
+    publisher: { "@id": ORGANIZATION_ID },
+    inLanguage: ["ar", "en"],
   };
 }
 
-export function buildBreadcrumbSchema(
-  items: Array<{ name: string; url: string }>,
-) {
+export function buildBreadcrumbSchema(items: Array<{ name: string; url: string }>) {
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -640,6 +571,7 @@ export function buildBreadcrumbSchema(
   };
 }
 
+/** Only for questions that are printed on the same page. */
 export function buildFaqSchema(faqItems: FaqItem[]) {
   return {
     "@context": "https://schema.org",
@@ -647,10 +579,7 @@ export function buildFaqSchema(faqItems: FaqItem[]) {
     mainEntity: faqItems.map((item) => ({
       "@type": "Question",
       name: item.question,
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: item.answer,
-      },
+      acceptedAnswer: { "@type": "Answer", text: item.answer },
     })),
   };
 }
@@ -659,18 +588,12 @@ export function buildServicesItemListSchema(locale: SeoLocale) {
   return {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    itemListElement: PUBLIC_SERVICE_CATEGORIES.map((category, index) => {
-      const content = getServiceCategorySeoContent(category.slug, locale);
-      const url = buildAbsoluteUrl(buildLocalizedPath(locale, `/services/${category.slug}`));
-
-      return {
-        "@type": "ListItem",
-        position: index + 1,
-        url,
-        name: content.shortName,
-        description: content.paragraphs[0],
-      };
-    }),
+    itemListElement: PUBLIC_SERVICE_CATEGORIES.map((category, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      url: buildAbsoluteUrl(buildLocalizedPath(locale, `/services/${category.slug}`)),
+      name: SERVICE_CONTENT[category.slug][locale].shortName,
+    })),
   };
 }
 
@@ -680,9 +603,8 @@ export function buildContactPageSchema(locale: SeoLocale) {
     "@type": "ContactPage",
     name: locale === "ar" ? "تواصل مع كيورفي" : "Contact Curevie",
     url: buildAbsoluteUrl(buildLocalizedPath(locale, "/contact")),
-    mainEntity: {
-      "@id": `${SITE_URL}#organization`,
-    },
+    inLanguage: locale,
+    mainEntity: { "@id": ORGANIZATION_ID },
   };
 }
 
@@ -692,62 +614,126 @@ export function buildAboutPageSchema(locale: SeoLocale) {
     "@type": "AboutPage",
     name: locale === "ar" ? "عن كيورفي" : "About Curevie",
     url: buildAbsoluteUrl(buildLocalizedPath(locale, "/about")),
-    about: {
-      "@id": `${SITE_URL}#organization`,
-    },
+    inLanguage: locale,
+    mainEntity: { "@id": ORGANIZATION_ID },
+  };
+}
+
+/** Price as schema.org wants it: only for items that can be ordered at that price now. */
+function buildOffer(entry: PublicCatalogEntry, url: string) {
+  return {
+    "@type": "Offer",
+    name: entry.name,
+    price: Number(entry.price).toFixed(3),
+    priceCurrency: "JOD",
+    url,
+  };
+}
+
+/**
+ * A service page. Curevie arranges the visit between the patient and whoever performs it, which is what
+ * schema.org calls `broker`; `provider` would claim that Curevie itself performs the care.
+ */
+export function buildServicePageSchema({
+  locale,
+  pathname,
+  name,
+  description,
+  entries = [],
+}: {
+  locale: SeoLocale;
+  pathname: string;
+  name: string;
+  description: string;
+  entries?: PublicCatalogEntry[];
+}) {
+  const url = buildAbsoluteUrl(buildLocalizedPath(locale, pathname));
+  const offers = entries
+    .filter((entry) => !entry.comingSoon && entry.price !== null)
+    .map((entry) => buildOffer(entry, url));
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    "@id": `${url}#service`,
+    name,
+    description,
+    serviceType: name,
+    url,
+    areaServed: serviceAreas(locale),
+    broker: { "@id": ORGANIZATION_ID },
+    ...(offers.length ? { offers } : {}),
   };
 }
 
 export function buildServiceSchema(
   slug: PublicServiceCategorySlug,
   locale: SeoLocale,
+  entries: PublicCatalogEntry[] = [],
 ) {
-  const content = getServiceCategorySeoContent(slug, locale);
-  const seo = getServicePageSeo(slug, locale);
-  const serviceUrl = buildAbsoluteUrl(buildLocalizedPath(locale, `/services/${slug}`));
-
-  return {
-    "@context": "https://schema.org",
-    "@type": "Service",
-    name: content.shortName,
-    description: seo.description,
-    serviceType: content.shortName,
-    areaServed: {
-      "@type": "Country",
-      name: "Jordan",
-    },
-    provider: {
-      "@id": `${SITE_URL}#organization`,
-    },
-    url: serviceUrl,
-    availableChannel: {
-      "@type": "ServiceChannel",
-      serviceUrl,
-      availableLanguage: ["ar", "en"],
-    },
-  };
+  return buildServicePageSchema({
+    locale,
+    pathname: `/services/${slug}`,
+    name: SERVICE_CONTENT[slug][locale].shortName,
+    description: getServicePageSeo(slug, locale).description,
+    entries,
+  });
 }
 
 export function buildServicesHubSchema(locale: SeoLocale) {
   return {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    name:
-      locale === "ar"
-        ? "خدمات كيورفي الطبية المنزلية"
-        : "Curevie Home Healthcare Services",
+    name: SERVICES_HUB_CONTENT[locale].title,
     url: buildAbsoluteUrl(buildLocalizedPath(locale, "/services")),
-    about: {
-      "@id": `${SITE_URL}#organization`,
-    },
+    inLanguage: locale,
+    about: { "@id": ORGANIZATION_ID },
   };
 }
 
-export function buildLocationMapSchema() {
+/** The how-to-order video, shown on /how-it-works (the page search engines should open it on). */
+export const HOW_TO_ORDER_VIDEO = {
+  src: "/videos/how-to-order.mp4",
+  poster: "/videos/how-to-order.jpg",
+  uploadDate: "2026-12-30T00:00:00+03:00",
+  duration: "PT25S",
+} as const;
+
+export function buildHowToOrderVideoSchema(locale: SeoLocale) {
   return {
     "@context": "https://schema.org",
-    "@type": "Place",
-    name: SUPPORT_LOCATION_LABEL,
-    url: SUPPORT_LOCATION_MAP_URL,
+    "@type": "VideoObject",
+    name: locale === "ar" ? "كيف تطلب زيارة منزلية من كيورفي" : "How to order a home visit from Curevie",
+    description:
+      locale === "ar"
+        ? "شرح قصير لخطوات الطلب من الموقع: اختيار الخدمة، ثم البيانات، ثم إرسال الطلب."
+        : "A short walk through ordering on the site: choosing the service, entering the details and sending the order.",
+    thumbnailUrl: buildAbsoluteUrl(HOW_TO_ORDER_VIDEO.poster),
+    contentUrl: buildAbsoluteUrl(HOW_TO_ORDER_VIDEO.src),
+    uploadDate: HOW_TO_ORDER_VIDEO.uploadDate,
+    duration: HOW_TO_ORDER_VIDEO.duration,
+    inLanguage: "ar",
+    publisher: { "@id": ORGANIZATION_ID },
+  };
+}
+
+export function buildArticleSchema(article: HealthArticle, locale: SeoLocale) {
+  const url = buildAbsoluteUrl(buildLocalizedPath(locale, `/health-library/${article.slug}`));
+  const isArabic = locale === "ar";
+  return {
+    "@context": "https://schema.org",
+    "@type": "MedicalWebPage",
+    "@id": url,
+    url,
+    name: isArabic ? article.title_ar : article.title_en,
+    description: isArabic ? article.summary_ar : article.summary_en,
+    inLanguage: locale,
+    datePublished: article.published_at,
+    dateModified: article.updated_at,
+    lastReviewed: article.reviewed_at.slice(0, 10),
+    author: { "@type": "Person", name: article.author_name },
+    reviewedBy: { "@type": "Person", name: article.reviewer_name, jobTitle: article.reviewer_title },
+    publisher: { "@id": ORGANIZATION_ID },
+    citation: article.sources.map((source) => source.url),
   };
 }

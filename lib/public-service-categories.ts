@@ -1,6 +1,6 @@
 import type { CaseItemRef, CaseItemType } from "@/lib/api/cases";
 import { packagesApi } from "@/lib/api/packages";
-import { servicesApi } from "@/lib/api/services";
+import { servicesApi, type PublicCatalogCounts } from "@/lib/api/services";
 import type { ApiListResponse, MoneyValue, PackageItem, ServiceItem, ServiceKind } from "@/lib/api/types";
 import { BOOKINGS_ENABLED } from "@/lib/launch";
 import { buildOrderItemsQuery, getOrderItemTypeLabel } from "@/lib/order-items";
@@ -541,15 +541,41 @@ function localizedText(locale: string, ar?: string | null, en?: string | null, f
   return (locale === "ar" ? ar || en : en || ar) || fallback || "";
 }
 
-function mapServiceEntry(item: ServiceItem, locale: string): PublicCatalogEntry {
+/** Page whose admin category (or service kind) an item belongs to. */
+function findCategorySlug(item: { category_id?: string | null; service_kind?: ServiceKind }) {
+  const byCategory = PUBLIC_SERVICE_CATEGORIES.find(
+    (category) => item.category_id && [category.categoryId, category.packagesCategoryId].includes(item.category_id),
+  );
+  return (byCategory || PUBLIC_SERVICE_CATEGORIES.find((category) => category.serviceKind === item.service_kind))?.slug;
+}
+
+/** Most admin categories are named in Arabic only; the English site then uses the page's own English label. */
+function localizedCategoryName(
+  locale: string,
+  item: {
+    category_id?: string | null;
+    category_name?: string | null;
+    category_name_ar?: string | null;
+    category_name_en?: string | null;
+    service_kind?: ServiceKind;
+  },
+) {
+  if (locale === "ar") return item.category_name_ar || item.category_name || null;
+  if (item.category_name_en) return item.category_name_en;
+  const slug = findCategorySlug(item);
+  return slug ? LOCAL_CATEGORY_LABELS[slug].en : null;
+}
+
+export function mapServiceEntry(item: ServiceItem, locale: string): PublicCatalogEntry {
   return {
     id: item.id,
     type: "service",
     name: localizedText(locale, item.name_ar, item.name_en, item.name),
     description: localizedText(locale, item.description_ar, item.description_en, item.description) || null,
-    categoryName: item.category_name || null,
+    categoryName: localizedCategoryName(locale, item),
     price: toPrice(item.price),
     serviceKind: item.service_kind || "MEDICAL",
+    ...(item.service_kind === "LAB" ? { requiresFasting: Boolean(item.requires_fasting) } : {}),
     comingSoon: Boolean(item.coming_soon),
   };
 }
@@ -566,7 +592,7 @@ export function mapPackageEntry(item: PackageItem, locale: string): PublicCatalo
     type: "package",
     name: localizedText(locale, item.name_ar, item.name_en, item.name),
     description: localizedText(locale, item.description_ar, item.description_en, item.description) || null,
-    categoryName: item.category_name || null,
+    categoryName: localizedCategoryName(locale, item),
     price: toPrice(item.total_cost),
     servicesCount: item.services_count ?? includedServices.length,
     includedServices,
@@ -600,6 +626,32 @@ function belongsToCategory(item: ServiceItem, category: PublicServiceCategoryDef
   if (category.categoryId) return item.category_id === category.categoryId;
   if ((item.service_kind || "MEDICAL") !== category.serviceKind) return false;
   return !item.category_id || !DEDICATED_CATEGORY_IDS.has(item.category_id);
+}
+
+/**
+ * The entries of one category page, from services and packages that were already loaded. The server render uses it
+ * with the whole catalog (lib/server/public-catalog.ts), so the HTML lists the same items the browser query lists.
+ */
+export function buildCategoryCatalog(
+  slug: PublicServiceCategorySlug,
+  locale: string,
+  services: ServiceItem[],
+  packages: PackageItem[],
+): PublicCategoryCatalog {
+  const category = getPublicServiceCategory(slug);
+  if (!category) throw new Error(`Unknown category slug: ${slug}`);
+
+  const serviceEntries =
+    category.categoryId || category.serviceKind
+      ? services.filter((item) => belongsToCategory(item, category)).map((item) => mapServiceEntry(item, locale))
+      : [];
+  const packageEntries =
+    category.source === "packages"
+      ? packages
+          .filter((item) => item.category_id === category.packagesCategoryId)
+          .map((item) => mapPackageEntry(item, locale))
+      : [];
+  return mergeWithLocalCatalog(slug, locale, [...packageEntries, ...serviceEntries]);
 }
 
 export function getPublicServiceCategory(slug: string) {
@@ -705,7 +757,10 @@ export async function fetchPublicServiceCategoryCatalog(slug: PublicServiceCateg
     }
 
     return mergeWithLocalCatalog(slug, locale, await loadServices());
-  } catch {
+  } catch (error) {
+    // Live: the page keeps the list it was served with (or offers "try again"). The local seed is a pre-launch
+    // announcement: its items have no price and cannot be ordered, so it must never replace the real catalog.
+    if (BOOKINGS_ENABLED) throw error;
     return getLocalPublicServiceCategoryCatalog(slug, locale);
   }
 }
@@ -716,7 +771,11 @@ export async function fetchPublicServiceCategoryCatalog(slug: PublicServiceCateg
  * so the cards show "pending" instead of invented numbers.
  */
 export async function fetchPublicServiceSummary(): Promise<PublicCategorySummary> {
-  const { data } = (await servicesApi.publicCounts()).data;
+  return summarizeCategoryCounts((await servicesApi.publicCounts()).data.data);
+}
+
+/** The same figures from the counts themselves; the server render of the home page uses it directly. */
+export function summarizeCategoryCounts(data: PublicCatalogCounts): PublicCategorySummary {
   // Older servers send only the package total; it then belongs to the packages page alone.
   const packagesIn = (categoryId: string, fallbackToTotal: boolean) =>
     data.package_categories
