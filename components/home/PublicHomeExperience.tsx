@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "framer-motion";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -24,11 +23,11 @@ import {
 import { PrelaunchInlineNotice, PrelaunchNoticeDialog } from "@/components/shared/PrelaunchNotice";
 import { onGuestRequestDialogOpen } from "@/lib/analytics";
 import { BOOKINGS_ENABLED } from "@/lib/launch";
+import { usePublicCategorySummary } from "@/lib/use-public-category-summary";
 import { useBookingStore } from "@/lib/stores/booking.store";
 import { cn } from "@/lib/utils";
 import { ReelTrigger } from "@/components/reels/Reel";
 import {
-  fetchPublicServiceCounts,
   PUBLIC_SERVICE_CATEGORIES,
 } from "@/lib/public-service-categories";
 
@@ -45,6 +44,7 @@ const categoryIcons = {
 export function PublicHomeExperience() {
   const locale = useLocale();
   const t = useTranslations("homeExperience");
+  const tSoon = useTranslations("comingSoon");
   const tReels = useTranslations("reels");
   const prefersReducedMotion = useReducedMotion();
   const isArabic = locale === "ar";
@@ -58,11 +58,7 @@ export function PublicHomeExperience() {
   const wantBookVisit = useBookingStore((state) => state.wantBookVisit);
   useEffect(() => wantBookVisit(), [wantBookVisit]);
 
-  const countsQuery = useQuery({
-    queryKey: ["public-home", "service-counts"],
-    queryFn: fetchPublicServiceCounts,
-    staleTime: 10 * 60 * 1000,
-  });
+  const summaryQuery = usePublicCategorySummary();
   useLayoutEffect(() => {
     if (typeof window === "undefined" || prefersReducedMotion) return undefined;
 
@@ -255,13 +251,20 @@ export function PublicHomeExperience() {
 
   const categoryCards = PUBLIC_SERVICE_CATEGORIES.map((category) => {
     const Icon = categoryIcons[category.translationKey];
-    const count = countsQuery.data?.[category.translationKey];
+    const count = summaryQuery.data?.counts[category.translationKey];
+    // Every service of the page is still "coming soon": the card says so instead of a count.
+    const comingSoon = Boolean(summaryQuery.data?.comingSoon[category.translationKey]);
 
     return {
       ...category,
       Icon,
       href: `/${locale}/services/${category.slug}`,
-      countLabel: typeof count === "number" ? t("categories.countLabel", { count }) : t("categories.countPending"),
+      comingSoon,
+      countLabel: comingSoon
+        ? tSoon("badge")
+        : typeof count === "number"
+          ? t("categories.countLabel", { count })
+          : t("categories.countPending"),
     };
   });
   const heroTickerCards = isArabic ? [...categoryCards].reverse() : categoryCards;
@@ -561,7 +564,10 @@ export function PublicHomeExperience() {
                             </div>
                             <div
                               className={cn(
-                                "shrink-0 rounded-full border border-white/10 bg-white/10 px-2 py-1 text-[0.62rem] font-semibold leading-none text-[#d8ebe2] sm:px-2.5 sm:text-[0.68rem]",
+                                "shrink-0 rounded-full border px-2 py-1 text-[0.62rem] font-semibold leading-none sm:px-2.5 sm:text-[0.68rem]",
+                                card.comingSoon
+                                  ? "border-[#86ab62]/40 bg-[#86ab62]/20 text-[#e6f3d8]"
+                                  : "border-white/10 bg-white/10 text-[#d8ebe2]",
                                 isArabic ? "tracking-[0.03em]" : "uppercase tracking-[0.16em]",
                               )}
                             >

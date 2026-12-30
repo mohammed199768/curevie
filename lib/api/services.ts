@@ -18,9 +18,12 @@ export interface ServiceCategoriesQuery {
   is_specialized?: boolean;
 }
 
-/** GET /services/counts: what a public visitor can order, grouped by kind and admin category. */
+/**
+ * GET /services/counts: what a public visitor sees, grouped by kind and admin category.
+ * `coming_soon` = how many of the group's services are shown but cannot be ordered yet (absent on older servers).
+ */
 export interface PublicCatalogCounts {
-  services: Array<{ service_kind: ServiceKind | null; category_id: string | null; count: number }>;
+  services: Array<{ service_kind: ServiceKind | null; category_id: string | null; count: number; coming_soon?: number }>;
   packages: number;
   /** The package total split by admin category. */
   package_categories?: Array<{ category_id: string | null; count: number }>;

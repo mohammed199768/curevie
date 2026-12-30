@@ -50,6 +50,8 @@ export type PublicCatalogEntry =
       serviceKind: ServiceKind;
       /** Lab tests only: the patient must fast before the sample is taken. */
       requiresFasting?: boolean;
+      /** Shown with a "coming soon" label and cannot be ordered yet. */
+      comingSoon?: boolean;
     }
   | {
       id: string;
@@ -67,6 +69,8 @@ export type PublicCatalogEntry =
       isLab?: boolean;
       /** At least one included lab test needs fasting. */
       requiresFasting?: boolean;
+      /** Holds a "coming soon" service, so the package cannot be ordered yet either. */
+      comingSoon?: boolean;
     };
 
 export type PublicCategoryCatalog = {
@@ -75,6 +79,14 @@ export type PublicCategoryCatalog = {
 };
 
 export type PublicCategoryCountMap = Record<PublicServiceCategoryTranslationKey, number>;
+
+/** Per page: true when it has services and every one of them is "coming soon" (nothing to order there yet). */
+export type PublicCategoryComingSoonMap = Record<PublicServiceCategoryTranslationKey, boolean>;
+
+export type PublicCategorySummary = {
+  counts: PublicCategoryCountMap;
+  comingSoon: PublicCategoryComingSoonMap;
+};
 
 type LocalizedCatalogText = {
   ar: string;
@@ -444,6 +456,9 @@ export const PUBLIC_SERVICE_CATEGORIES: readonly PublicServiceCategoryDefinition
 
 function sortEntries(entries: PublicCatalogEntry[]) {
   return [...entries].sort((left, right) => {
+    // What can be ordered now comes first.
+    const soonDelta = Number(Boolean(left.comingSoon)) - Number(Boolean(right.comingSoon));
+    if (soonDelta !== 0) return soonDelta;
     const priceDelta = (left.price ?? Number.MAX_SAFE_INTEGER) - (right.price ?? Number.MAX_SAFE_INTEGER);
     if (priceDelta !== 0) return priceDelta;
     return left.name.localeCompare(right.name);
@@ -535,6 +550,7 @@ function mapServiceEntry(item: ServiceItem, locale: string): PublicCatalogEntry 
     categoryName: item.category_name || null,
     price: toPrice(item.price),
     serviceKind: item.service_kind || "MEDICAL",
+    comingSoon: Boolean(item.coming_soon),
   };
 }
 
@@ -557,6 +573,7 @@ export function mapPackageEntry(item: PackageItem, locale: string): PublicCatalo
     savings: savings !== null && savings > 0 ? savings : null,
     isLab: services.length > 0 && services.every((service) => service.service_kind === "LAB"),
     requiresFasting: services.some((service) => Boolean(service.requires_fasting)),
+    comingSoon: services.some((service) => Boolean(service.coming_soon)),
   };
 }
 
@@ -619,9 +636,12 @@ export function toCatalogItemRef(entry: PublicCatalogEntry): CaseItemRef {
   return { type: getCatalogEntryItemType(entry), id: entry.id };
 }
 
-/** Entries built from the local prelaunch seed have no backend id and cannot be ordered. */
+/**
+ * Entries built from the local prelaunch seed have no backend id and cannot be ordered; neither can a
+ * "coming soon" entry (the server refuses it with ITEM_COMING_SOON).
+ */
 export function isOrderableCatalogEntry(entry: PublicCatalogEntry) {
-  return !entry.id.startsWith("local-");
+  return !entry.id.startsWith("local-") && !entry.comingSoon;
 }
 
 export function buildNewRequestHref(locale: string, items: CaseItemRef[] = []) {
@@ -691,10 +711,11 @@ export async function fetchPublicServiceCategoryCatalog(slug: PublicServiceCateg
 }
 
 /**
- * Home-page category counts, computed from the live catalog with the same rules as the category
- * pages. Throws when the API is unreachable so the cards show "pending" instead of invented numbers.
+ * Per-page figures computed from the live catalog with the same rules as the category pages: how many items
+ * each page lists, and whether everything on it is still "coming soon". Throws when the API is unreachable
+ * so the cards show "pending" instead of invented numbers.
  */
-export async function fetchPublicServiceCounts(): Promise<PublicCategoryCountMap> {
+export async function fetchPublicServiceSummary(): Promise<PublicCategorySummary> {
   const { data } = (await servicesApi.publicCounts()).data;
   // Older servers send only the package total; it then belongs to the packages page alone.
   const packagesIn = (categoryId: string, fallbackToTotal: boolean) =>
@@ -704,25 +725,38 @@ export async function fetchPublicServiceCounts(): Promise<PublicCategoryCountMap
         ? data.packages
         : 0;
 
-  const countFor = (category: PublicServiceCategoryDefinition) => {
-    const services = data.services
-      .filter((row) =>
-        belongsToCategory(
-          { service_kind: row.service_kind || undefined, category_id: row.category_id } as ServiceItem,
-          category,
-        ),
-      )
-      .reduce((sum, row) => sum + row.count, 0);
+  const figuresFor = (category: PublicServiceCategoryDefinition) => {
+    const rows = data.services.filter((row) =>
+      belongsToCategory(
+        { service_kind: row.service_kind || undefined, category_id: row.category_id } as ServiceItem,
+        category,
+      ),
+    );
+    const services = rows.reduce((sum, row) => sum + row.count, 0);
+    const servicesSoon = rows.reduce((sum, row) => sum + (row.coming_soon || 0), 0);
     const packages = category.packagesCategoryId
       ? packagesIn(category.packagesCategoryId, category.source === "packages")
       : 0;
-    if (category.source !== "packages") return services + packages;
-    return packages + (category.categoryId ? services : 0);
+    const listedServices = category.source !== "packages" || category.categoryId ? services : 0;
+    return {
+      count: listedServices + packages,
+      // A page is "coming soon" when it lists services, all of them are, and it has no package to order instead.
+      comingSoon: listedServices > 0 && servicesSoon >= listedServices && packages === 0,
+    };
   };
 
-  const counts = Object.fromEntries(
-    PUBLIC_SERVICE_CATEGORIES.map((category) => [category.translationKey, countFor(category)]),
-  ) as Omit<PublicCategoryCountMap, "homeNursing">;
+  const figures = PUBLIC_SERVICE_CATEGORIES.map((category) => [category.translationKey, figuresFor(category)] as const);
+  const counts = Object.fromEntries(figures.map(([key, value]) => [key, value.count])) as Omit<
+    PublicCategoryCountMap,
+    "homeNursing"
+  >;
+  const comingSoon = Object.fromEntries(figures.map(([key, value]) => [key, value.comingSoon])) as Omit<
+    PublicCategoryComingSoonMap,
+    "homeNursing"
+  >;
 
-  return { ...counts, homeNursing: counts.nursingCare };
+  return {
+    counts: { ...counts, homeNursing: counts.nursingCare },
+    comingSoon: { ...comingSoon, homeNursing: comingSoon.nursingCare },
+  };
 }

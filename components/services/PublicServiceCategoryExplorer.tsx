@@ -86,6 +86,7 @@ export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCat
   const locale = useLocale();
   const t = useTranslations("serviceExplorer");
   const tExplorer = useTranslations("serviceExplorer");
+  const tSoon = useTranslations("comingSoon");
   const tOrders = useTranslations("orders");
   const tLab = useTranslations("labCatalog");
   const tInsurance = useTranslations("insurance");
@@ -274,11 +275,19 @@ export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCat
   const categoryTitle = resolveCategoryTitle(category.translationKey);
   const categorySubtitle = t(`categories.${category.translationKey}.subtitle`);
   const categoryStory = t(`categories.${category.translationKey}.story`);
-  const canOpenGuestRequest = isLabCatalog || (filteredEntries.length > 0 && !dataQuery.isLoading);
+  // Everything listed here is still "coming soon": the page shows it, and nothing can be ordered yet.
+  const categoryComingSoon =
+    BOOKINGS_ENABLED && !isLabCatalog && !dataQuery.isLoading && entries.length > 0 && !entries.some(isOrderableCatalogEntry);
+  const canOpenGuestRequest =
+    isLabCatalog || (filteredEntries.length > 0 && !dataQuery.isLoading && !categoryComingSoon);
   const insuranceHref = isAuthenticated
     ? `/${locale}/requests/insurance`
     : `/${locale}/login?redirect=${encodeURIComponent(`/${locale}/requests/insurance`)}`;
-  const startRequestLabel = BOOKINGS_ENABLED ? t("actions.orderNow") : t("actions.startRequest");
+  const startRequestLabel = categoryComingSoon
+    ? tSoon("badge")
+    : BOOKINGS_ENABLED
+      ? t("actions.orderNow")
+      : t("actions.startRequest");
 
   const openGuestRequestDialog = () => {
     if (!canOpenGuestRequest) return;
@@ -376,6 +385,11 @@ export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCat
                     </Link>
                   </Button>
                 </div>
+                {categoryComingSoon ? (
+                  <p className="mt-5 w-fit rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm font-medium text-white">
+                    {tSoon("categoryNote")}
+                  </p>
+                ) : null}
                 {BOOKINGS_ENABLED ? null : (
                   <PrelaunchInlineNotice className="mt-5 border-white/15 bg-white/10 text-white shadow-none [&_p]:text-white/75 [&_p.font-semibold]:text-white [&_a]:bg-white [&_a]:text-[#104d49]" />
                 )}
@@ -513,6 +527,7 @@ export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCat
             {filteredEntries.map((entry) => {
               const isSelected = selectedEntryIds.has(entry.id);
               const isSelectable = !BOOKINGS_ENABLED || isOrderableCatalogEntry(entry);
+              const isComingSoon = BOOKINGS_ENABLED && Boolean(entry.comingSoon);
               const typeLabel = getCatalogEntryTypeLabel(entry, tOrders);
 
               return (
@@ -524,7 +539,7 @@ export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCat
                   }}
                   whileHover={{ y: -7, scale: 1.008 }}
                   transition={{ type: "spring", stiffness: 220, damping: 20 }}
-                  className="h-full cursor-pointer"
+                  className={cn("h-full", isSelectable ? "cursor-pointer" : "cursor-default")}
                 >
                   <div
                     className="relative flex h-full min-h-[180px] flex-col overflow-hidden rounded-2xl border border-white bg-white"
@@ -577,11 +592,15 @@ export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCat
                         </div>
                       ) : null}
 
-                      {BOOKINGS_ENABLED && entry.price !== null ? (
+                      {isComingSoon ? (
+                        <span className="w-fit rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                          {tSoon("itemNote")}
+                        </span>
+                      ) : BOOKINGS_ENABLED && entry.price !== null ? (
                         <p className="text-xs font-semibold text-gray-600">{formatCurrency(entry.price, locale)}</p>
                       ) : null}
 
-                      {BOOKINGS_ENABLED && entry.type === "package" && entry.savings !== null ? (
+                      {BOOKINGS_ENABLED && !isComingSoon && entry.type === "package" && entry.savings !== null ? (
                         <span className="w-fit rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
                           {t("labels.youSave", { amount: formatCurrency(entry.savings, locale) })}
                         </span>
@@ -601,7 +620,9 @@ export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCat
                           backgroundColor: isSelected ? "#16a34a" : category.theme.base,
                         }}
                       >
-                        {isSelected ? (
+                        {isComingSoon ? (
+                          tSoon("badge")
+                        ) : isSelected ? (
                           <>
                             <Check className="h-3 w-3" />
                             {tExplorer("selectedCard")}
@@ -634,11 +655,17 @@ export function PublicServiceCategoryExplorer({ slug }: { slug: PublicServiceCat
                   {BOOKINGS_ENABLED ? t("bottomBandLive.eyebrow") : t("bottomBand.eyebrow")}
                 </div>
                 <h2 className="mt-3 text-2xl font-semibold text-[#12312d]">
-                  {BOOKINGS_ENABLED ? t("bottomBandLive.title") : t("bottomBand.title")}
+                  {categoryComingSoon
+                    ? tSoon("categoryNote")
+                    : BOOKINGS_ENABLED
+                      ? t("bottomBandLive.title")
+                      : t("bottomBand.title")}
                 </h2>
-                <p className="mt-3 max-w-3xl text-sm leading-7 text-[#617672]">
-                  {BOOKINGS_ENABLED ? t("bottomBandLive.copy") : t("bottomBand.copy")}
-                </p>
+                {categoryComingSoon ? null : (
+                  <p className="mt-3 max-w-3xl text-sm leading-7 text-[#617672]">
+                    {BOOKINGS_ENABLED ? t("bottomBandLive.copy") : t("bottomBand.copy")}
+                  </p>
+                )}
               </div>
               <div className="flex flex-col gap-3 sm:flex-row">
                 <Button

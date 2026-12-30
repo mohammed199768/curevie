@@ -73,6 +73,8 @@ export interface ServiceItem {
   is_popular?: boolean;
   /** Lab test that needs the patient to fast before the sample is taken. */
   requires_fasting?: boolean;
+  /** Shown with a "coming soon" label; the server refuses to order it (ITEM_COMING_SOON). */
+  coming_soon?: boolean;
   category_name_ar?: string | null;
   category_name_en?: string | null;
 }
@@ -104,6 +106,7 @@ export interface PackageServiceItem {
   service_kind?: ServiceKind;
   is_active?: boolean;
   requires_fasting?: boolean;
+  coming_soon?: boolean;
 }
 
 /** Fixed-price bundle of services (GET /packages). */

@@ -24,6 +24,8 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { ComingSoonBadge } from "@/components/services/ComingSoonBadge";
+import { usePublicCategorySummary } from "@/lib/use-public-category-summary";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { OrderAccountCard } from "@/components/account/OrderAccountCard";
@@ -211,9 +213,12 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
     enabled: open && isLab && Boolean(category?.packagesCategoryId),
     staleTime: 10 * 60 * 1000,
   });
+  // What can be ordered, then the "coming soon" visits: listed so people know they exist, never pickable.
   const entries: PublicCatalogEntry[] = isLab
     ? labPackagesQuery.data || []
-    : (catalogQuery.data?.entries || []).filter(isOrderableCatalogEntry);
+    : (catalogQuery.data?.entries || []).filter((item) => isOrderableCatalogEntry(item) || item.comingSoon);
+  // Service pages on which everything is still "coming soon".
+  const comingSoonPages = usePublicCategorySummary().data?.comingSoon;
   const entriesLoading = isLab ? labPackagesQuery.isLoading : catalogQuery.isLoading;
 
   const visitFee = entry && labVisitFeeApplies([entry]) ? labFee : 0;
@@ -336,6 +341,7 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
   });
 
   const pickEntry = (picked: PublicCatalogEntry) => {
+    if (!isOrderableCatalogEntry(picked)) return;
     setEntry(picked);
     if (isAuthenticated) {
       // Patients finish on their own order page, where their saved details and checks already live.
@@ -610,24 +616,29 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
             <div className="grid grid-cols-2 gap-2.5">
               {PUBLIC_SERVICE_CATEGORIES.map((item) => {
                 const Icon = CATEGORY_ICONS[item.translationKey];
+                const soon = Boolean(comingSoonPages?.[item.translationKey]);
                 return (
                   <button
                     key={item.slug}
                     type="button"
+                    disabled={soon}
                     onClick={() => {
                       setSlug(item.slug);
                       setEntry(null);
                       goTo("visit");
                     }}
-                    className="app-press flex min-h-[6.5rem] flex-col items-start justify-between gap-3 rounded-[1.25rem] border border-[#e3ece7] bg-white p-4 text-start shadow-[0_18px_40px_-34px_rgba(15,79,72,0.45)] transition-colors hover:border-[#104d49]/40"
+                    className="app-press flex min-h-[6.5rem] flex-col items-start justify-between gap-3 rounded-[1.25rem] border border-[#e3ece7] bg-white p-4 text-start shadow-[0_18px_40px_-34px_rgba(15,79,72,0.45)] transition-colors hover:border-[#104d49]/40 disabled:cursor-not-allowed disabled:bg-[#f6f8f7] disabled:shadow-none disabled:hover:border-[#e3ece7]"
                   >
-                    <span
-                      className="flex h-10 w-10 items-center justify-center rounded-[0.9rem] text-white"
-                      style={{ background: `linear-gradient(145deg, ${item.theme.accent} 0%, ${item.theme.base} 100%)` }}
-                    >
-                      <Icon className="h-5 w-5" />
+                    <span className="flex w-full items-start justify-between gap-2">
+                      <span
+                        className={cn("flex h-10 w-10 items-center justify-center rounded-[0.9rem] text-white", soon ? "opacity-50" : "")}
+                        style={{ background: `linear-gradient(145deg, ${item.theme.accent} 0%, ${item.theme.base} 100%)` }}
+                      >
+                        <Icon className="h-5 w-5" />
+                      </span>
+                      {soon ? <ComingSoonBadge /> : null}
                     </span>
-                    <span className="text-[15px] font-semibold leading-5 text-[#12312d]">
+                    <span className={cn("text-[15px] font-semibold leading-5", soon ? "text-[#7a8f89]" : "text-[#12312d]")}>
                       {tHome(`categories.${item.translationKey}.title`)}
                     </span>
                   </button>
@@ -645,8 +656,9 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
                   <button
                     key={item.id}
                     type="button"
+                    disabled={Boolean(item.comingSoon)}
                     onClick={() => pickEntry(item)}
-                    className="app-press flex w-full items-center gap-3 rounded-[1.1rem] border border-[#e3ece7] bg-white px-4 py-3.5 text-start transition-colors hover:border-[#104d49]/40"
+                    className="app-press flex w-full items-center gap-3 rounded-[1.1rem] border border-[#e3ece7] bg-white px-4 py-3.5 text-start transition-colors hover:border-[#104d49]/40 disabled:cursor-not-allowed disabled:bg-[#f6f8f7] disabled:hover:border-[#e3ece7]"
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block text-[15px] font-semibold leading-6 text-[#12312d]">{item.name}</span>
@@ -659,10 +671,16 @@ export function BookVisitWizard({ open, onOpenChange }: { open: boolean; onOpenC
                         <span className="mt-0.5 line-clamp-1 block text-[12.5px] text-[#617672]">{item.description}</span>
                       ) : null}
                     </span>
-                    <span className="shrink-0 text-[15px] font-bold tabular-nums text-[#104d49]">
-                      {item.price === null ? tForm("priceOnRequest") : formatCurrency(item.price, locale)}
-                    </span>
-                    <RowArrow className="h-4 w-4 shrink-0 text-[#9cb0aa]" />
+                    {item.comingSoon ? (
+                      <ComingSoonBadge />
+                    ) : (
+                      <>
+                        <span className="shrink-0 text-[15px] font-bold tabular-nums text-[#104d49]">
+                          {item.price === null ? tForm("priceOnRequest") : formatCurrency(item.price, locale)}
+                        </span>
+                        <RowArrow className="h-4 w-4 shrink-0 text-[#9cb0aa]" />
+                      </>
+                    )}
                   </button>
                 ))
               ) : (

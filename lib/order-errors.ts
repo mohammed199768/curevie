@@ -5,6 +5,7 @@ type Translate = (key: string, values?: Record<string, string | number>) => stri
 
 const KNOWN_ORDER_ERROR_CODES = new Set([
   "ITEM_INACTIVE",
+  "ITEM_COMING_SOON",
   "ITEM_NOT_FOUND",
   "VIP_ONLY",
   "INVALID_AREA",
@@ -22,7 +23,7 @@ const KNOWN_ORDER_ERROR_CODES = new Set([
   "INSURANCE_NOT_EDITABLE",
 ]);
 
-const NAMED_ERROR_CODES = new Set(["ITEM_INACTIVE", "VIP_ONLY"]);
+const NAMED_ERROR_CODES = new Set(["ITEM_INACTIVE", "ITEM_COMING_SOON", "VIP_ONLY"]);
 
 /**
  * Turns a backend error ({ message, code }) from the ordering / case endpoints into a translated message.
@@ -36,7 +37,7 @@ export function getOrderErrorMessage(error: unknown, t: Translate) {
   const { code, error: message } = getApiError(error);
 
   if (KNOWN_ORDER_ERROR_CODES.has(code)) {
-    // ITEM_INACTIVE / VIP_ONLY messages quote the item name: "Name" is not available.
+    // ITEM_INACTIVE / ITEM_COMING_SOON / VIP_ONLY messages quote the item name: "Name" is not available.
     const item = /"([^"]+)"/.exec(message)?.[1];
     if (item && NAMED_ERROR_CODES.has(code)) {
       return t(`errors.${code}_NAMED`, { item });

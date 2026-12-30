@@ -103,12 +103,12 @@ export function labEntryToCatalogItem(entry: LabTestEntry): OrderCatalogItem {
 
 /**
  * One service by id (e.g. a lab test that arrived through ?items= or "order again").
- * null when it no longer exists or is not orderable (404).
+ * null when it no longer exists or is not orderable (404, or a "coming soon" service).
  */
 export async function fetchOrderCatalogService(id: string, locale: string): Promise<OrderCatalogItem | null> {
   try {
     const { data } = await servicesApi.getPublic(id);
-    return data?.id ? serviceToCatalogItem(data, locale) : null;
+    return data?.id && !data.coming_soon ? serviceToCatalogItem(data, locale) : null;
   } catch (error) {
     if ((error as { response?: { status?: number } })?.response?.status === 404) return null;
     throw error;
@@ -123,11 +123,12 @@ export async function fetchOrderCatalog(type: CaseItemType, locale: string): Pro
           fetchAllPages((page) => servicesApi.list({ page, limit: PAGE_LIMIT, service_kind: kind })),
         ),
       );
-      return lists.flat().map((row) => serviceToCatalogItem(row, locale));
+      // The order page lists only what can be ordered now: "coming soon" services stay on the public pages.
+      return lists.flat().filter((row) => !row.coming_soon).map((row) => serviceToCatalogItem(row, locale));
     }
     case "PACKAGE": {
       const rows = await fetchAllPages((page) => packagesApi.list({ page, limit: PAGE_LIMIT }));
-      return rows.map((row) => {
+      return rows.filter((row) => !(row.services || []).some((service) => service.coming_soon)).map((row) => {
         const savings = toPrice(row.savings);
         return build("PACKAGE", {
           id: row.id,
